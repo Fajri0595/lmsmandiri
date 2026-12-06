@@ -99,7 +99,15 @@ Pages.pengaturan = function () {
     '<div class="g g2"><section class="card"><div class="chead"><span class="ibox">' + ico('settings') + '</span><h2 class="grow">Umum</h2></div><div class="col"><div class="fld"><label>Nama aplikasi</label><input class="inp" id="st-nama" value="' + esc(a.NAMA_APP) + '" maxlength="60"></div><div class="fld"><label>Nama lembaga / program</label><input class="inp" id="st-inst" value="' + esc(a.INSTANSI || '') + '" maxlength="80"></div><div class="fld"><label>Peserta dianggap pasif setelah (hari)</label><input type="number" min="1" max="90" class="inp" id="st-hari" value="' + esc(a.HARI_PASIF) + '"></div></div></section>' +
     '<section class="card"><div class="chead"><span class="ibox amb">' + ico('upload') + '</span><h2 class="grow">Aturan File Tugas</h2></div><div class="col"><div class="fld"><label>Batas ukuran bawaan (MB, maks 10)</label><input type="number" min="1" max="10" class="inp" id="st-mb" value="' + esc(a.MAKS_MB_BAWAAN) + '"><span class="hint">Batas 10 MB berasal dari ketentuan Apps Script. File lebih besar dikumpulkan lewat tautan Drive.</span></div><div class="fld"><label>Format bawaan (pisahkan koma)</label><input class="inp" id="st-fmt" value="' + esc(a.FORMAT_BAWAAN) + '"></div></div></section></div>' +
     '<div class="row mt24"><button class="btn" data-act="setSimpan">' + ico('check', 16) + ' Simpan pengaturan</button></div>' +
-    Pages.jenjangCard() + '<section class="card mt24"><div class="chead"><span class="ibox">' + ico('info') + '</span><h2 class="grow">Informasi Sistem</h2></div><div class="g g3 sm"><div><div class="mute">Versi data</div><div class="b trunc">' + esc(String(S.boot.versi || '-').slice(-8)) + '</div></div><div><div class="mute">Sinkronisasi</div><div class="b">Otomatis tiap ' + (CFG.POLL_DETIK || 45) + ' detik</div></div><div><div class="mute">Notifikasi WA & Email</div><div class="b">Tahap 2</div></div></div></section>';
+    Pages.jenjangCard() + Pages.demoCard() + '<section class="card mt24"><div class="chead"><span class="ibox">' + ico('info') + '</span><h2 class="grow">Informasi Sistem</h2></div><div class="g g3 sm"><div><div class="mute">Versi data</div><div class="b trunc">' + esc(String(S.boot.versi || '-').slice(-8)) + '</div></div><div><div class="mute">Sinkronisasi</div><div class="b">Otomatis tiap ' + (CFG.POLL_DETIK || 45) + ' detik</div></div><div><div class="mute">Notifikasi WA & Email</div><div class="b">Aktif (v1.2.0)</div></div></div></section>';
+};
+Pages.demoCard = function () {
+  var b = S.boot, ada = (b.users || []).some(function (u) { return /@contoh\.id$/.test(u.email); }) || (b.kelas || []).some(function (k) { return /^\[CONTOH\]/.test(k.deskripsi || ''); });
+  return '<section class="card mt24"><div class="chead"><span class="ibox ' + (ada ? 'ok' : 'amb') + '">' + ico('database') + '</span><div class="grow"><h2>Data Uji Coba (Dummy)</h2><div class="sm mute">Isi data contoh (pengajar, peserta SD/SMA/Umum, orang tua, 3 kelas, pertemuan, tugas, penilaian, dan log notifikasi) untuk menguji seluruh fungsi LMS.</div></div>' + Ui.badge(ada ? 'Terpasang' : 'Belum diisi', ada ? 'ok' : 'gray') + '</div>' +
+    '<div class="row wrap" style="gap:10px">' +
+      '<button class="btn" data-act="demoIsi"' + (ada ? ' disabled' : '') + '>' + ico('plus', 16) + ' Isi Data Dummy</button>' +
+      '<button class="btn sec" data-act="demoHapus"' + (ada ? '' : ' disabled') + '>' + ico('trash', 16) + ' Hapus Data Dummy</button>' +
+    '</div><p class="hint mt8">Semua data dummy menggunakan domain <b>@contoh.id</b> dan dapat dihapus bersih kapan saja tanpa mengganggu data asli Anda.</p></section>';
 };
 var MODE_J = { sd: 'SD · ramah anak', standar: 'SMP/SMA · dinamis', dewasa: 'Mahasiswa/Umum · ringkas' };
 Pages.jenjangCard = function () {
@@ -131,6 +139,33 @@ Acts.setSimpan = async function (el) {
   if (!nilai.NAMA_APP) return Ui.toast('Nama aplikasi wajib diisi.', 'err');
   var r = await K.aksi('setting.simpan', { nilai: nilai }, { btn: el }); if (!r) return;
   Object.assign(S.boot.app, r.data); document.title = r.data.NAMA_APP; K.save(); Ui.render(); App.shell();
+};
+Acts.demoIsi = async function (el) {
+  if (!await Ui.konfirmasi('Buat data dummy lengkap (9 akun contoh, 3 kelas, pertemuan, tugas, penilaian, dan log notifikasi) untuk pengujian?', 'Isi Data Dummy')) return;
+  var r = await K.aksi('sistem.seedDemo', {}, { btn: el }); if (!r) return;
+  await Sync.check(true);
+  var d = r.data || {}, akun = d.akun || [];
+  V.demoAkun = akun;
+  if (akun.length) {
+    Ui.modal({
+      title: 'Data Dummy Berhasil Dibuat',
+      lg: true,
+      body: '<div class="callout info">' + ico('circleCheck', 18) + '<div>Data contoh sudah terisi (' + akun.length + ' akun, ' + (d.ringkasan ? d.ringkasan.kelas + ' kelas, ' + d.ringkasan.pertemuan + ' pertemuan, ' + d.ringkasan.pengumpulan + ' pengumpulan' : '') + '). Catat atau unduh kode akses berikut untuk menguji masuk sebagai peran lain:</div></div>' +
+        '<div class="tw mt8"><table class="tbl"><thead><tr><th>Nama</th><th>Peran</th><th>Email</th><th>Kode Akses</th></tr></thead><tbody>' +
+        akun.map(function (a) { return '<tr><td class="b">' + esc(a.nama) + '</td><td>' + Ui.badge(Ui.ROLE_L[a.role] || a.role, 'pri') + '</td><td>' + esc(a.email) + '</td><td><code>' + esc(a.kode) + '</code></td></tr>'; }).join('') +
+        '</tbody></table></div>',
+      foot: '<button class="btn sec" data-act="demoCsv">' + ico('download', 16) + ' Unduh CSV Akun</button><button class="btn" data-act="modalX">Selesai</button>'
+    });
+  }
+};
+Acts.demoCsv = function () {
+  var akun = V.demoAkun || []; if (!akun.length) return;
+  Ui.unduhBlob('akun-dummy-lms.csv', new Blob([Ui.toCsv(['nama', 'peran', 'email', 'kode_akses'], akun.map(function (a) { return [a.nama, a.role, a.email, a.kode]; }))], { type: 'text/csv;charset=utf-8' }));
+};
+Acts.demoHapus = async function (el) {
+  if (!await Ui.konfirmasi('Hapus semua data dummy (@contoh.id dan kelas [CONTOH])? Data asli Anda tidak akan terhapus.', 'Hapus Data Dummy', true)) return;
+  var r = await K.aksi('sistem.hapusDemo', {}, { btn: el }); if (!r) return;
+  await Sync.check(true);
 };
 
 /* =================== PROFIL =================== */
