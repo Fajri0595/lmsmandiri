@@ -83,12 +83,16 @@
     },
 
     /* ---------- Sesi & penyimpanan lokal ---------- */
-    save: function () { try { localStorage.setItem(LSK, JSON.stringify({ t: Api.token, me: S.me, boot: S.boot, anak: S.anakId, at: Date.now() })); } catch (e) { } },
+    save: function () {
+      if (S.noPersist) return;
+      try { localStorage.setItem(LSK, JSON.stringify({ t: Api.token, me: S.me, boot: S.boot, anak: S.anakId, at: Date.now() })); }
+      catch (e) { S.noPersist = true; try { localStorage.removeItem(LSK); } catch (x) { } }   // kuota penuh: jangan simpan data basi, aplikasi tetap jalan dari memori
+    },
     load: function () {
       try { var j = JSON.parse(localStorage.getItem(LSK) || 'null'); if (!j || !j.t || !j.boot || !j.me) return false; Api.token = j.t; S.me = j.me; S.boot = j.boot; S.anakId = j.anak; return true; } catch (e) { return false; }
     },
     clear: function () { try { localStorage.removeItem(LSK); } catch (e) { } Api.token = null; S.me = null; S.boot = null; S.nilai = null; S.lap = null; S.anakId = null; },
-    setSesi: function (token, me, boot) { Api.token = token; S.me = me; S.boot = boot; S.nilai = null; S.lap = null; S.anakId = null; K.save(); },
+    setSesi: function (token, me, boot) { S.noPersist = false; Api.token = token; S.me = me; S.boot = boot; S.nilai = null; S.lap = null; S.anakId = null; K.save(); },
     /** Ganti isi data di tempat (objek S.boot tetap sama) agar handler yang sedang berjalan tidak memegang data basi. */
     setBoot: function (b) {
       if (S.boot && S.boot !== b) { Object.keys(S.boot).forEach(function (k) { delete S.boot[k]; }); Object.assign(S.boot, b); } else S.boot = b;

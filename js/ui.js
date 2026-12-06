@@ -12,7 +12,8 @@
     tgl: function (ts) { if (!ts) return '-'; var m = this.ms(ts); if (isNaN(m)) return '-'; var d = new Date(m); return d.getUTCDate() + ' ' + BLN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); },
     pendek: function (ts) { if (!ts) return '-'; var d = new Date(this.ms(ts)); return d.getUTCDate() + ' ' + BLN[d.getUTCMonth()]; },
     jam: function (ts) { return ts ? String(ts).slice(11, 16) : ''; },
-    fmt: function (ts) { return ts ? this.tgl(ts) + ', ' + this.jam(ts) : '-'; },
+    zona: function () { return { 7: 'WIB', 8: 'WITA', 9: 'WIT' }[CFG.TZ_OFFSET_JAM] || ('UTC+' + CFG.TZ_OFFSET_JAM); },
+    fmt: function (ts) { return ts ? this.tgl(ts) + ', ' + this.jam(ts) + ' ' + this.zona() : '-'; },
     rel: function (ts) {
       if (!ts) return 'belum pernah';
       var s = (this.nowMs() - this.ms(ts)) / 1000;
@@ -54,30 +55,31 @@
 
   /* ---------- Grafik SVG ---------- */
   function nice(max) { if (max <= 5) return 5; var p = Math.pow(10, Math.floor(Math.log10(max))), n = max / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+  var chartN = 0;
   function areaChart(o) {
-    var W = 640, H = 270, L = 40, R = 10, T = 12, B = 28, n = o.labels.length, iw = W - L - R, ih = H - T - B;
+    var gid = 'ga' + (++chartN), W = 640, H = 270, L = 40, R = 10, T = 12, B = 28, n = o.labels.length, iw = W - L - R, ih = H - T - B;
     var max = nice(Math.max.apply(null, o.a.concat(o.b || [0], [1]))), x = function (i) { return L + (n === 1 ? iw / 2 : iw * i / (n - 1)); }, y = function (v) { return T + ih - ih * v / max; };
     var pa = o.a.map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' ');
     var pb = (o.b || []).map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' ');
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.aria || 'Grafik') + '"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb" stop-opacity=".28"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></linearGradient></defs>';
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.aria || 'Grafik') + '"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb" stop-opacity=".28"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></linearGradient></defs>';
     for (var k = 0; k <= 4; k++) { var v = max * k / 4; s += '<line class="gridl" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="ax" x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + (v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + 'k' : Math.round(v)) + '</text>'; }
-    s += '<path d="' + pa + ' L' + x(n - 1) + ' ' + (T + ih) + ' L' + x(0) + ' ' + (T + ih) + 'Z" fill="url(#ga)"/>';
+    s += '<path d="' + pa + ' L' + x(n - 1) + ' ' + (T + ih) + ' L' + x(0) + ' ' + (T + ih) + 'Z" fill="url(#' + gid + ')"/>';
     if (pb) s += '<path d="' + pb + '" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linejoin="round"/>';
     s += '<path d="' + pa + '" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linejoin="round"/>';
     o.labels.forEach(function (lb, i) {
       var cw = iw / Math.max(n - 1, 1), tip = '<b>' + esc(lb) + '</b><br><span style=color:#2563eb>●</span> ' + esc(o.nameA) + ': <b>' + o.a[i] + '</b>' + (o.b ? '<br><span style=color:#f59e0b>●</span> ' + esc(o.nameB) + ': <b>' + o.b[i] + '</b>' : '');
-      s += '<text class="ax" x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(lb) + '</text><g class="col"><rect class="hit" x="' + (x(i) - cw / 2) + '" y="' + T + '" width="' + cw + '" height="' + ih + '" data-tip="' + esc(tip) + '"/><line class="gl" x1="' + x(i) + '" x2="' + x(i) + '" y1="' + T + '" y2="' + (T + ih) + '" stroke="#2563eb" stroke-dasharray="3 3"/><circle class="dt" cx="' + x(i) + '" cy="' + y(o.a[i]) + '" r="4.5" fill="#2563eb" stroke="#fff" stroke-width="2"/>' + (o.b ? '<circle class="dt" cx="' + x(i) + '" cy="' + y(o.b[i]) + '" r="4.5" fill="#f59e0b" stroke="#fff" stroke-width="2"/>' : '') + '</g>';
+      s += (i % (o.every || 1) === 0 ? '<text class="ax" x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(lb) + '</text>' : '') + '<g class="col"><rect class="hit" x="' + (x(i) - cw / 2) + '" y="' + T + '" width="' + cw + '" height="' + ih + '" data-tip="' + esc(tip) + '"/><line class="gl" x1="' + x(i) + '" x2="' + x(i) + '" y1="' + T + '" y2="' + (T + ih) + '" stroke="#2563eb" stroke-dasharray="3 3"/><circle class="dt" cx="' + x(i) + '" cy="' + y(o.a[i]) + '" r="4.5" fill="#2563eb" stroke="#fff" stroke-width="2"/>' + (o.b ? '<circle class="dt" cx="' + x(i) + '" cy="' + y(o.b[i]) + '" r="4.5" fill="#f59e0b" stroke="#fff" stroke-width="2"/>' : '') + '</g>';
     });
     return '<div class="chart">' + s + '</svg></div>';
   }
   function barChart(o) {
-    var W = 420, H = 250, n = o.items.length, gap = 14, bw = (W - gap * (n + 1)) / n, base = H - 28, top = 14, ih = base - top;
+    var hid = 'hatch' + (++chartN), W = 420, H = 250, n = o.items.length, gap = 14, bw = (W - gap * (n + 1)) / n, base = H - 28, top = 14, ih = base - top;
     var sel = o.sel == null ? n - 1 : o.sel, s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.aria || 'Grafik batang') + '">';
     o.items.forEach(function (it, i) {
       var bx = gap + i * (bw + gap), hh = Math.max(3, ih * it.pct / 100), full = ih;
-      s += '<g class="bcol' + (i === sel ? ' sel' : '') + '"><rect class="hit" x="' + (bx - 6) + '" y="0" width="' + (bw + 12) + '" height="' + H + '" data-tip="' + esc(it.tip) + '"/><rect x="' + bx + '" y="' + top + '" width="' + bw + '" height="' + full + '" rx="10" fill="url(#hatch)"/><rect class="bf" x="' + bx + '" y="' + (base - hh) + '" width="' + bw + '" height="' + hh + '" rx="10"/><text class="ax" x="' + (bx + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" style="' + (i === sel ? 'fill:#2563eb;font-weight:700' : '') + '">' + esc(it.label) + '</text></g>';
+      s += '<g class="bcol' + (i === sel ? ' sel' : '') + '"><rect class="hit" x="' + (bx - 6) + '" y="0" width="' + (bw + 12) + '" height="' + H + '" data-tip="' + esc(it.tip) + '"/><rect x="' + bx + '" y="' + top + '" width="' + bw + '" height="' + full + '" rx="10" fill="url(#' + hid + ')"/><rect class="bf" x="' + bx + '" y="' + (base - hh) + '" width="' + bw + '" height="' + hh + '" rx="10"/><text class="ax" x="' + (bx + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" style="' + (i === sel ? 'fill:#2563eb;font-weight:700' : '') + '">' + esc(it.label) + '</text></g>';
     });
-    return '<div class="chart"><style>.bcol .bf{fill:#c9d4ff;transition:fill .12s}.bcol.sel .bf,.bcol:hover .bf{fill:#2563eb}</style>' + s.replace('<svg', '<svg').replace('>', '><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eef1ff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#dfe3f3" stroke-width="3"/></pattern></defs>') + '</svg></div>';
+    return '<div class="chart"><style>.bcol .bf{fill:#c9d4ff;transition:fill .12s}.bcol.sel .bf,.bcol:hover .bf{fill:#2563eb}</style>' + s.replace('<svg', '<svg').replace('>', '><defs><pattern id="' + hid + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eef1ff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#dfe3f3" stroke-width="3"/></pattern></defs>') + '</svg></div>';
   }
   function donut(segs, total, label) {
     var R = 52, C = 2 * Math.PI * R, off = 0, s = '<svg viewBox="0 0 140 140" width="140" height="140"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="#e8ebfb" stroke-width="14"/>';
@@ -96,6 +98,9 @@
     if (!t) { tip.hidden = true; return; }
     tip.innerHTML = t.getAttribute('data-tip'); tip.hidden = false;
   });
+  function sembunyiTip() { tip = tip || document.getElementById('tip'); if (tip) tip.hidden = true; }
+  window.addEventListener('scroll', sembunyiTip, { passive: true }); window.addEventListener('hashchange', sembunyiTip);
+  document.addEventListener('touchstart', function (e) { if (!(e.target.closest && e.target.closest('[data-tip]'))) sembunyiTip(); }, { passive: true });
   document.addEventListener('mousemove', function (e) {
     if (!tip || tip.hidden) return;
     var x = e.clientX + 14, y = e.clientY + 14, w = tip.offsetWidth;
@@ -112,15 +117,17 @@
   var modalStack = 0;
   function modal(o) {
     var ov = document.getElementById('overlay');
+    if (!ov.classList.contains('on')) Ui._ret = document.activeElement;   // kembalikan fokus ke pemicu saat ditutup
     ov.className = 'on' + (o.drawer ? ' drw' : '');
-    ov.innerHTML = '<div class="modal ' + (o.drawer ? 'drawer ' : '') + (o.size || '') + '" role="dialog" aria-modal="true" aria-label="' + esc(o.title) + '"><div class="mh"><h2>' + esc(o.title) + '</h2><button class="iconbtn" data-act="modalX" aria-label="Tutup">' + ico('x') + '</button></div><div class="mb2">' + o.body + '</div>' + (o.foot ? '<div class="mf">' + o.foot + '</div>' : '') + '</div>';
-    modalStack++; Ui._onClose = o.onClose || null;
+    ov.innerHTML = '<div class="modal ' + (o.drawer ? 'drawer ' : '') + (o.size || '') + '" role="dialog" aria-modal="true" aria-labelledby="modal-judul"><div class="mh"><h2 id="modal-judul">' + esc(o.title) + '</h2><button class="iconbtn" data-act="modalX" aria-label="Tutup">' + ico('x') + '</button></div><div class="mb2">' + o.body + '</div>' + (o.foot ? '<div class="mf">' + o.foot + '</div>' : '') + '</div>';
+    modalStack++; Ui._onClose = o.onClose || null; if (Ui.a11y) Ui.a11y(ov);
     var f = ov.querySelector('input:not([type=hidden]),select,textarea'); if (f && !o.noFocus) setTimeout(function () { try { f.focus(); } catch (e) { } }, 30);
     return ov;
   }
   function closeModal() {
     var ov = document.getElementById('overlay'); ov.className = ''; ov.innerHTML = '';
     var cb = Ui._onClose; Ui._onClose = null; if (cb) cb();
+    var r = Ui._ret; Ui._ret = null; if (r && document.contains(r) && r.focus) { try { r.focus(); } catch (e) { } }
     if (Ui.flush) Ui.flush();
   }
   function isModalOpen() { return document.getElementById('overlay').classList.contains('on'); }
@@ -188,8 +195,59 @@
   function slice(list, page, per) { var pages = Math.max(1, Math.ceil(list.length / per)); page = Math.min(Math.max(1, page), pages); return list.slice((page - 1) * per, page * per); }
   function debounce(fn, ms) { var t; return function () { var a = arguments, c = this; clearTimeout(t); t = setTimeout(function () { fn.apply(c, a); }, ms || 120); }; }
 
+
+  /* ---------- Aksesibilitas ---------- */
+  var uid = 0;
+  /** Hubungkan label↔input, beri tabindex/role pada elemen klik non-native. Aman dipanggil berulang. */
+  function a11y(root) {
+    root = root || document;
+    root.querySelectorAll('.fld').forEach(function (f) {
+      var lb = f.querySelector(':scope > label'); if (!lb || lb.htmlFor) return;
+      var el = f.querySelector('input,select,textarea');
+      if (!el) {   // kelompok pilihan (chip) → role=group berlabel
+        var g = f.querySelector('.chips'); if (g) { if (!lb.id) lb.id = 'l' + (++uid); g.setAttribute('role', 'group'); g.setAttribute('aria-labelledby', lb.id); }
+        return;
+      }
+      if (!el.id) el.id = 'f' + (++uid); lb.htmlFor = el.id;
+    });
+    root.querySelectorAll('[data-act]').forEach(function (el) {
+      if (/^(BUTTON|A|INPUT|SELECT|TEXTAREA|TH)$/.test(el.tagName)) return;
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+      if (!el.hasAttribute('role') && !el.querySelector('a,button,input,select')) el.setAttribute('role', 'button');
+    });
+    root.querySelectorAll('tr[data-href]').forEach(function (el) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'link'); });
+  }
+  /** Perangkap fokus di dalam modal. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var ov = document.getElementById('overlay'); if (!ov || !ov.classList.contains('on')) return;
+    var f = Array.prototype.filter.call(ov.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]'), function (x) { return x.offsetParent !== null; });
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (!ov.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  /** Kolom kata sandi dengan tombol lihat/sembunyikan. */
+  function pw(id, ph, ac) {
+    return '<div class="iw pw"><span>' + ico('key', 18) + '</span><input class="inp" id="' + id + '" type="password" autocomplete="' + (ac || 'off') + '" placeholder="' + esc(ph || '') + '"><button type="button" class="eye" data-act="togPw" aria-label="Tampilkan kode akses" aria-pressed="false">' + ico('eye', 18) + '</button></div>';
+  }
+  /* ---------- Urut kolom tabel ---------- */
+  function th(label, tbl, key) {
+    var st = (window.V.sort || {})[tbl] || {}, on = st.k === key;
+    return '<th class="sortable' + (on ? ' on' : '') + '" data-act="sortTbl" data-t="' + tbl + '" data-k="' + esc(key) + '" aria-sort="' + (on ? (st.d > 0 ? 'ascending' : 'descending') : 'none') + '" tabindex="0">' + esc(label) + '<span class="ar" aria-hidden="true">' + (on ? (st.d > 0 ? '▲' : '▼') : '↕') + '</span></th>';
+  }
+  function sortBy(rows, tbl, getter) {
+    var st = (window.V.sort || {})[tbl]; if (!st || !st.k) return rows;
+    return rows.slice().sort(function (a, b) {
+      var x = getter(a, st.k), y = getter(b, st.k); if (x == null) x = ''; if (y == null) y = '';
+      if (typeof x === 'number' && typeof y === 'number') return (x - y) * st.d;
+      return String(x).localeCompare(String(y), 'id', { numeric: true }) * st.d;
+    });
+  }
+
   window.Ui = { esc: esc, Wkt: Wkt, avatar: avatar, badge: badge, progress: progress, empty: empty, skel: skel, opt: opt, ukuran: ukuran, jenisIkon: jenisIkon, ROLE_L: ROLE_L,
     areaChart: areaChart, barChart: barChart, donut: donut, ring: ring, toast: toast, modal: modal, closeModal: closeModal, isModalOpen: isModalOpen, konfirmasi: konfirmasi, sibuk: sibuk,
-    unduhBase64: unduhBase64, unduhBlob: unduhBlob, bacaFile: bacaFile, toCsv: toCsv, parseCsv: parseCsv, unduhExcel: unduhExcel, cetakPdf: cetakPdf, pager: pager, slice: slice, debounce: debounce };
+    unduhBase64: unduhBase64, unduhBlob: unduhBlob, bacaFile: bacaFile, toCsv: toCsv, parseCsv: parseCsv, unduhExcel: unduhExcel, cetakPdf: cetakPdf, pager: pager, slice: slice, debounce: debounce, a11y: a11y, pw: pw, th: th, sortBy: sortBy };
   window.esc = esc; window.Wkt = Wkt;
 })();

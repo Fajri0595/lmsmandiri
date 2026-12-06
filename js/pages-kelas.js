@@ -6,7 +6,7 @@ var STATUS_KLS = [['draf', 'Draf'], ['aktif', 'Aktif'], ['akan_datang', 'Akan Da
 
 /* =================== DAFTAR KELAS =================== */
 Pages.kelasList = function () {
-  if (S.me.role === 'peserta') return Pages.kelasSaya();
+  if (S.me.role === 'peserta' || S.me.role === 'ortu') return Pages.kelasSaya();
   var b = S.boot; V.kelas = V.kelas || { q: '', jenjang: '', status: '', page: 1 };
   var kanan = '<button class="btn sec" data-act="kelasExp" data-f="xlsx">' + ico('download', 16) + ' Excel</button><button class="btn sec" data-act="kelasExp" data-f="pdf">' + ico('filetext', 16) + ' PDF</button><button class="btn" data-act="kelasForm">' + ico('plus', 16) + ' Tambah Kelas</button>';
   return P.head('Kelas', 'Kelola kelas, pertemuan, dan peserta.', kanan) +
@@ -15,12 +15,15 @@ Pages.kelasList = function () {
 };
 Pages.kelasFiltered = function () {
   var b = S.boot, f = V.kelas, q = f.q.toLowerCase();
-  return b.kelas.filter(function (k) { return k.status !== 'arsip' || f.status === 'arsip'; }).filter(function (k) { return (!f.jenjang || k.jenjang_id === f.jenjang) && (!f.status || k.status === f.status) && (!q || (k.nama + ' ' + K.pengajarKelas(k)).toLowerCase().indexOf(q) > -1); });
+  var rows = b.kelas.filter(function (k) { return k.status !== 'arsip' || f.status === 'arsip'; }).filter(function (k) { return (!f.jenjang || k.jenjang_id === f.jenjang) && (!f.status || k.status === f.status) && (!q || (k.nama + ' ' + K.pengajarKelas(k)).toLowerCase().indexOf(q) > -1); });
+  return Ui.sortBy(rows, 'kelas', function (k, key) { var r = b.ringkas[k.id] || {}; return key === 'jenjang' ? K.jenjangNama(k.jenjang_id) : key === 'pengajar' ? K.pengajarKelas(k) : key === 'peserta' ? (r.anggota || 0) : key === 'pct' ? (r.pct || 0) : key === 'status' ? k.status : k.nama; });
 };
+Pages.refresh = Pages.refresh || {};
+Pages.refresh.kelas = function () { document.getElementById('kelas-tbl').innerHTML = Pages.kelasTbl(); };
 Pages.kelasTbl = function () {
   var b = S.boot, rows = Pages.kelasFiltered(), pg = Ui.slice(rows, V.kelas.page, 8);
   if (!rows.length) return Ui.empty('school', 'Belum ada kelas yang cocok.', '<div class="mt8"><button class="btn sm" data-act="kelasForm">Tambah kelas</button></div>');
-  return '<div class="tw"><table class="tbl"><thead><tr><th>Kelas</th><th class="hide-m">Jenjang</th><th class="hide-m">Pengajar</th><th>Peserta</th><th style="min-width:150px">Penyelesaian</th><th>Status</th><th></th></tr></thead><tbody>' + pg.map(function (k) {
+  return '<div class="tw"><table class="tbl"><thead><tr>' + Ui.th('Kelas', 'kelas', 'nama') + Ui.th('Jenjang', 'kelas', 'jenjang').replace('class="sortable', 'class="hide-m sortable') + Ui.th('Pengajar', 'kelas', 'pengajar').replace('class="sortable', 'class="hide-m sortable') + Ui.th('Peserta', 'kelas', 'peserta') + Ui.th('Penyelesaian', 'kelas', 'pct') + Ui.th('Status', 'kelas', 'status') + '<th></th></tr></thead><tbody>' + pg.map(function (k) {
     var r = b.ringkas[k.id] || {};
     return '<tr class="click" data-href="#/kelas/' + esc(k.id) + '"><td><div class="row">' + P.kelasIkon(k) + '<div><div class="b">' + esc(k.nama) + '</div><div class="sm mute">' + (r.pertemuan || 0) + ' pertemuan terbit' + (r.menunggu ? ' · <span style="color:var(--amb-ink)">' + r.menunggu + ' menunggu nilai</span>' : '') + '</div></div></div></td><td class="hide-m">' + esc(K.jenjangNama(k.jenjang_id)) + '</td><td class="hide-m"><div class="row gap8">' + Ui.avatar(K.pengajarKelas(k), 's') + '<span class="trunc">' + esc(K.pengajarKelas(k)) + '</span></div></td><td><b>' + (r.anggota || 0) + '</b></td><td>' + Ui.progress(r.pct || 0) + '</td><td>' + Ui.badge(k.status) + '</td><td class="tr" style="white-space:nowrap"><button class="iconbtn" title="Ubah" data-act="kelasForm" data-id="' + esc(k.id) + '">' + ico('edit', 18) + '</button><button class="iconbtn" title="Duplikat" data-act="kelasForm" data-dup="' + esc(k.id) + '">' + ico('copy', 18) + '</button></td></tr>';
   }).join('') + '</tbody></table></div>' + Ui.pager(rows.length, V.kelas.page, 8, 'kelasPg');
@@ -45,7 +48,8 @@ Acts.kelasForm = function (el) {
     (adm ? '<div class="fld"><label>Pengajar *</label><select class="sel" id="kf-pengajar">' + Ui.opt(peng, 'id', 'nama', k.pengajar_id, 'Pilih pengajar') + '</select>' + (peng.length ? '' : '<span class="ferr">Belum ada pengajar. Tambahkan dulu di menu Pengguna.</span>') + '</div>' : '') +
     '<div class="g g2" style="gap:12px"><div class="fld"><label>Jalur belajar</label><select class="sel" id="kf-jalur">' + Ui.opt(b.jalur, 'id', 'nama', k.jalur_id, 'Tanpa jalur') + '</select></div><div class="fld"><label>Tanggal mulai</label><input type="date" class="inp" id="kf-mulai" value="' + esc((k.mulai || '').slice(0, 10)) + '"></div></div>' +
     '<div class="fld"><label>Deskripsi</label><textarea class="txt" id="kf-desk" maxlength="500">' + esc(k.deskripsi || '') + '</textarea></div>' +
-    '<div class="fld"><label>Warna ikon</label><div class="chips" id="kf-warna">' + ['biru', 'hijau', 'oranye', 'ungu'].map(function (w) { return '<span class="chip ' + ((k.warna || 'biru') === w ? 'on' : '') + '" data-act="kfWarna" data-w="' + w + '">' + w + '</span>'; }).join('') + '</div></div>' +
+    '<div class="fld"><label>Warna ikon</label><div class="chips" id="kf-warna">' + ['biru', 'hijau', 'oranye', 'ungu'].map(function (w) { return '<button type="button" class="chip ' + ((k.warna || 'biru') === w ? 'on' : '') + '" data-act="kfWarna" data-w="' + w + '">' + w + '</button>'; }).join('') + '</div></div>' +
+    (id ? '<div class="row wrap gap8"><button class="btn red sm" data-act="kelasHapus" data-id="' + esc(id) + '">' + ico('trash', 14) + ' Hapus kelas</button><span class="hint">Hanya untuk kelas tanpa pengumpulan tugas; selain itu gunakan Arsipkan.</span></div>' : '') +
     (!id ? '<div class="fld"><label>Salin struktur dari kelas lain (opsional)</label><select class="sel" id="kf-salin">' + Ui.opt(b.kelas, 'id', 'nama', dup || '', 'Mulai kosong') + '</select><span class="hint">Pertemuan, prasyarat, tugas, dan materi berupa tautan ikut disalin sebagai draf.</span></div>' : '');
   Ui.modal({ title: id ? 'Ubah Kelas' : (dup ? 'Duplikat Kelas' : 'Tambah Kelas'), body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" id="kf-ok" data-act="kelasSimpan" data-id="' + esc(id || '') + '">Simpan</button>' });
 };
@@ -67,26 +71,42 @@ Acts.kelasSimpan = async function (el) {
 
 /* =================== DETAIL KELAS =================== */
 Pages.kelasDetail = function (parts) {
-  if (S.me.role === 'peserta') return Pages.kelasPeserta(parts);
+  if (S.me.role === 'peserta' || S.me.role === 'ortu') return Pages.kelasPeserta(parts);
   var b = S.boot, X = K.ix(b), k = X.kelas[parts[1]];
   if (!k) return P.pesanKosong('Kelas tidak ditemukan atau Anda tidak punya akses.') + '<a class="btn sec mt16" href="#/kelas">' + ico('arrowL', 16) + ' Kembali</a>';
   var tab = parts[2] || 'pertemuan', pts = X.ptByKelas[k.id] || [], r = b.ringkas[k.id] || {};
   var tabs = [['pertemuan', 'Pertemuan', 'video', pts.length], ['materi', 'Materi', 'folder', pts.reduce(function (s, p) { return s + (X.materiByPt[p.id] || []).length; }, 0)], ['tugas', 'Tugas', 'clipboard', pts.reduce(function (s, p) { return s + (X.tugasByPt[p.id] || []).length; }, 0)], ['peserta', 'Peserta', 'users', r.anggota || 0]];
-  var head = '<div class="row wrap mb" style="gap:16px;align-items:flex-start"><a class="iconbtn" style="background:#fff;border:1px solid var(--line)" href="#/kelas" aria-label="Kembali">' + ico('arrowL') + '</a><div class="grow"><div class="row gap8 wrap sm"><span class="pill">' + esc(K.jenjangNama(k.jenjang_id)) + '</span>' + Ui.badge(k.status) + '<span class="mute">' + (r.anggota || 0) + ' peserta · pengajar: ' + esc(K.pengajarKelas(k)) + '</span></div><h1 style="margin-top:6px">' + esc(k.nama) + '</h1></div><div class="row gap8 wrap"><button class="btn sec" data-act="kelasForm" data-id="' + esc(k.id) + '">' + ico('edit', 16) + ' Ubah</button><button class="btn" data-act="statusKelas" data-id="' + esc(k.id) + '">' + ico('send', 16) + ' ' + (k.status === 'aktif' ? 'Selesaikan' : 'Aktifkan') + '</button></div></div>';
-  var tb = '<div class="mb"><div class="tabs">' + tabs.map(function (t) { return '<a href="#/kelas/' + esc(k.id) + '/' + t[0] + '"><button class="' + (tab === t[0] ? 'on' : '') + '" tabindex="-1">' + ico(t[2], 16) + t[1] + '<span class="cnt">' + t[3] + '</span></button></a>'; }).join('') + '</div></div>';
+  var head = '<div class="row wrap mb" style="gap:16px;align-items:flex-start"><a class="iconbtn" style="background:#fff;border:1px solid var(--line)" href="#/kelas" aria-label="Kembali">' + ico('arrowL') + '</a><div class="grow"><div class="row gap8 wrap sm"><span class="pill">' + esc(K.jenjangNama(k.jenjang_id)) + '</span>' + Ui.badge(k.status) + '<span class="mute">' + (r.anggota || 0) + ' peserta · pengajar: ' + esc(K.pengajarKelas(k)) + '</span></div><h1 style="margin-top:6px">' + esc(k.nama) + '</h1></div><div class="row gap8 wrap"><button class="btn sec" data-act="kelasForm" data-id="' + esc(k.id) + '">' + ico('edit', 16) + ' Ubah</button><button class="btn" data-act="statusKelas" data-id="' + esc(k.id) + '">' + ico('send', 16) + ' ' + (k.status === 'aktif' ? 'Selesaikan' : 'Aktifkan') + '</button>' + (k.status !== 'arsip' ? '<button class="btn sec" data-act="arsipKelas" data-id="' + esc(k.id) + '">' + ico('folder', 16) + ' Arsipkan</button>' : '') + '</div></div>';
+  var tb = '<div class="mb"><div class="tabs">' + tabs.map(function (t) { return '<a href="#/kelas/' + esc(k.id) + '/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + ico(t[2], 16) + t[1] + '<span class="cnt">' + t[3] + '</span></a>'; }).join('') + '</div></div>';
   var body = tab === 'materi' ? Pages.tabMateri(k) : tab === 'tugas' ? Pages.tabTugas(k) : tab === 'peserta' ? Pages.tabPeserta(k) : Pages.tabPertemuan(k);
   return head + tb + body;
 };
-Acts.statusKelas = function (el) {
+Acts.statusKelas = async function (el) {
   var k = K.ix(S.boot).kelas[el.dataset.id], baru = k.status === 'aktif' ? 'selesai' : 'aktif', lama = k.status;
+  if (!await Ui.konfirmasi(baru === 'aktif' ? 'Aktifkan kelas “' + k.nama + '”? Peserta akan melihat pertemuan yang berstatus terbit.' : 'Tandai kelas “' + k.nama + '” sebagai selesai?', baru === 'aktif' ? 'Aktifkan' : 'Selesaikan', false, 'Ubah status kelas')) return;
   K.aksi('kelas.status', { id: k.id, status: baru }, { opt: function () { k.status = baru; }, undo: function () { k.status = lama; } });
+};
+Acts.arsipKelas = async function (el) {
+  var k = K.ix(S.boot).kelas[el.dataset.id], lama = k.status;
+  if (!await Ui.konfirmasi('Arsipkan kelas “' + k.nama + '”? Kelas hilang dari daftar utama dan peserta tidak lagi melihatnya. Data tetap tersimpan dan bisa diaktifkan lagi.', 'Arsipkan', false, 'Arsipkan kelas')) return;
+  K.aksi('kelas.status', { id: k.id, status: 'arsip' }, { opt: function () { k.status = 'arsip'; }, undo: function () { k.status = lama; }, ok: function () { location.hash = '#/kelas'; } });
+};
+Acts.kelasHapus = async function (el) {
+  var id = el.dataset.id, b = S.boot, k = K.ix(b).kelas[id];
+  if (!await Ui.konfirmasi('Hapus kelas “' + k.nama + '” beserta pertemuan, materi, dan tugasnya? Tindakan ini tidak bisa dibatalkan.', 'Hapus kelas', true)) return;
+  var r = await K.aksi('kelas.hapus', { id: id }, { toast: false }); if (!r) return;
+  var pids = b.pertemuan.filter(function (p) { return p.kelas_id === id; }).map(function (p) { return p.id; });
+  b.kelas = b.kelas.filter(function (x) { return x.id !== id; }); b.pertemuan = b.pertemuan.filter(function (p) { return p.kelas_id !== id; });
+  b.materi = b.materi.filter(function (m) { return pids.indexOf(m.pertemuan_id) < 0; }); b.tugas = b.tugas.filter(function (t) { return pids.indexOf(t.pertemuan_id) < 0; });
+  b.keanggotaan = b.keanggotaan.filter(function (a) { return a.kelas_id !== id; }); delete b.ringkas[id];
+  Ui.closeModal(); Ui.toast('Kelas dihapus.', 'ok'); K.dirty(); K.save(); location.hash = '#/kelas';
 };
 
 /* ---------- tab Pertemuan (builder) ---------- */
 Pages.ptCard = function (p, X, i, n, sel) {
   var syarat = (X.syarat[p.id] || []).map(function (id) { var q = X.pt[id]; return q ? 'Pertemuan ' + q.urutan : ''; }).filter(Boolean);
   var cls = p.status === 'selesai' ? 'ok' : p.status === 'draf' ? 'amb' : '';
-  return '<div class="mcard' + (sel ? ' sel' : '') + '" draggable="true" data-pid="' + esc(p.id) + '" data-act="selPt" style="' + (sel ? 'border-color:var(--pri)' : '') + '"><span class="mute" style="cursor:grab" title="Seret untuk mengurutkan">' + ico('grip', 20) + '</span><div class="mnum ' + cls + '">' + String(p.urutan).padStart(2, '0') + '</div><div class="grow"><div class="row gap8 wrap"><a class="b" style="font-size:15px" href="#/pertemuan/' + esc(p.id) + '">' + esc(p.judul) + '</a>' + Ui.badge(p.status) + '</div><div class="mmeta"><span>' + ico('calendar', 13) + ' Buka: ' + esc(Wkt.tgl(p.buka)) + '</span><span>' + ico('clock', 13) + ' Tenggat: ' + esc(Wkt.tgl(p.tenggat)) + '</span>' + (syarat.length ? '<span class="badge b-gray">' + ico('lock', 12) + ' Syarat: ' + esc(syarat.join(', ')) + '</span>' : '') + '</div></div><div class="col" style="gap:2px"><button class="iconbtn" style="width:28px;height:22px" data-act="geser" data-id="' + esc(p.id) + '" data-d="-1" ' + (i === 0 ? 'disabled' : '') + ' aria-label="Naikkan">' + ico('up', 16) + '</button><button class="iconbtn" style="width:28px;height:22px" data-act="geser" data-id="' + esc(p.id) + '" data-d="1" ' + (i === n - 1 ? 'disabled' : '') + ' aria-label="Turunkan">' + ico('down', 16) + '</button></div><button class="iconbtn" style="background:var(--soft)" data-act="ptForm" data-id="' + esc(p.id) + '" aria-label="Ubah">' + ico('edit', 18) + '</button></div>';
+  return '<div class="mcard' + (sel ? ' sel' : '') + '" draggable="true" data-pid="' + esc(p.id) + '" data-act="selPt" style="' + (sel ? 'border-color:var(--pri)' : '') + '"><span class="mute" style="cursor:grab" title="Seret untuk mengurutkan">' + ico('grip', 20) + '</span><div class="mnum ' + cls + '">' + String(p.urutan).padStart(2, '0') + '</div><div class="grow"><div class="row gap8 wrap"><a class="b" style="font-size:15px" href="#/pertemuan/' + esc(p.id) + '">' + esc(p.judul) + '</a>' + Ui.badge(p.status) + '</div><div class="mmeta"><span>' + ico('calendar', 13) + ' Buka: ' + esc(Wkt.tgl(p.buka)) + '</span><span>' + ico('clock', 13) + ' Tenggat: ' + esc(Wkt.tgl(p.tenggat)) + '</span>' + (syarat.length ? '<span class="badge b-gray">' + ico('lock', 12) + ' Syarat: ' + esc(syarat.join(', ')) + '</span>' : '') + '</div></div><div class="col" style="gap:2px"><button class="mvbtn" data-act="geser" data-id="' + esc(p.id) + '" data-d="-1" ' + (i === 0 ? 'disabled' : '') + ' aria-label="Naikkan pertemuan ' + p.urutan + '">' + ico('up', 16) + '</button><button class="mvbtn" data-act="geser" data-id="' + esc(p.id) + '" data-d="1" ' + (i === n - 1 ? 'disabled' : '') + ' aria-label="Turunkan pertemuan ' + p.urutan + '">' + ico('down', 16) + '</button></div><button class="iconbtn" style="background:var(--soft)" data-act="ptForm" data-id="' + esc(p.id) + '" aria-label="Ubah">' + ico('edit', 18) + '</button></div>';
 };
 Pages.tabPertemuan = function (k) {
   var b = S.boot, X = K.ix(b), pts = X.ptByKelas[k.id] || [], sel = V.sel && X.pt[V.sel] && X.pt[V.sel].kelas_id === k.id ? V.sel : (pts[0] ? pts[0].id : null);
@@ -104,7 +124,7 @@ Pages.panelSyarat = function (k, X, pts, sel) {
   if (!sel) return '';
   var p = X.pt[sel], lain = pts.filter(function (q) { return q.id !== sel; }), cur = X.syarat[sel] || [];
   return '<section class="card"><div class="row sp" style="margin-bottom:10px"><h2>Prasyarat</h2><span class="sm mute">Pertemuan ' + p.urutan + ' dipilih</span></div><p class="sm mute" style="margin-bottom:10px">Peserta harus menyelesaikan pertemuan berikut sebelum membuka “' + esc(p.judul) + '”.</p>' +
-    (lain.length ? '<div class="chips">' + lain.map(function (q) { return '<span class="chip ' + (cur.indexOf(q.id) > -1 ? 'on' : '') + '" data-act="togSyarat" data-id="' + esc(q.id) + '">' + (cur.indexOf(q.id) > -1 ? ico('check', 14) : '') + ' ' + q.urutan + '. ' + esc(q.judul.length > 22 ? q.judul.slice(0, 22) + '…' : q.judul) + '</span>'; }).join('') + '</div>' : '<span class="mute sm">Belum ada pertemuan lain.</span>') +
+    (lain.length ? '<div class="chips">' + lain.map(function (q) { return '<button type="button" class="chip ' + (cur.indexOf(q.id) > -1 ? 'on' : '') + '" aria-pressed="' + (cur.indexOf(q.id) > -1) + '" data-act="togSyarat" data-id="' + esc(q.id) + '">' + (cur.indexOf(q.id) > -1 ? ico('check', 14) : '') + ' ' + q.urutan + '. ' + esc(q.judul.length > 22 ? q.judul.slice(0, 22) + '…' : q.judul) + '</button>'; }).join('') + '</div>' : '<span class="mute sm">Belum ada pertemuan lain.</span>') +
     '<div class="callout mt16">' + ico('alert', 18) + '<div><b>Pencegahan prasyarat melingkar</b><br>Menautkan pertemuan ke pertemuan turunannya otomatis diblokir agar tidak terjadi kunci tanpa ujung.</div></div></section>';
 };
 Acts.selPt = function (el, e) { if (e.target.closest('a,button')) return; V.sel = el.dataset.pid; Ui.render(); };
@@ -145,9 +165,9 @@ Pages.terapkanUrut = function (kelasId, ids) {
 Acts.ptForm = function (el) {
   var b = S.boot, X = K.ix(b), id = el.dataset.id, p = id ? X.pt[id] : { status: 'draf' }, kid = el.dataset.kelas || (p && p.kelas_id);
   var body = '<div class="fld"><label>Judul pertemuan *</label><input class="inp" id="pf-judul" value="' + esc(p.judul || '') + '" placeholder="Contoh: Mengenal Pecahan"></div><div class="fld"><label>Deskripsi</label><textarea class="txt" id="pf-desk" maxlength="1000">' + esc(p.deskripsi || '') + '</textarea></div>' +
-    '<div class="g g2" style="gap:12px"><div class="fld"><label>Tanggal buka</label><input type="datetime-local" class="inp" id="pf-buka" value="' + Wkt.toInp(p.buka) + '"></div><div class="fld"><label>Tenggat</label><input type="datetime-local" class="inp" id="pf-tenggat" value="' + Wkt.toInp(p.tenggat) + '"></div></div>' +
+    '<div class="g g2" style="gap:12px"><div class="fld"><label>Tanggal buka (' + Wkt.zona() + ')</label><input type="datetime-local" class="inp" id="pf-buka" value="' + Wkt.toInp(p.buka) + '"></div><div class="fld"><label>Tenggat (' + Wkt.zona() + ')</label><input type="datetime-local" class="inp" id="pf-tenggat" value="' + Wkt.toInp(p.tenggat) + '"></div></div>' +
     '<div class="fld"><label>Status</label><select class="sel" id="pf-status"><option value="draf"' + (p.status === 'draf' ? ' selected' : '') + '>Draf (belum terlihat peserta)</option><option value="terbit"' + (p.status === 'terbit' ? ' selected' : '') + '>Terbit</option><option value="selesai"' + (p.status === 'selesai' ? ' selected' : '') + '>Selesai</option></select></div>' +
-    (id ? '<div><button class="btn red sm" data-act="ptHapus" data-id="' + esc(id) + '">' + ico('trash', 14) + ' Hapus pertemuan</button></div>' : '');
+    (id ? '<div class="row wrap gap8"><button class="btn soft sm" data-act="ptDup" data-id="' + esc(id) + '">' + ico('copy', 14) + ' Duplikat pertemuan</button><button class="btn red sm" data-act="ptHapus" data-id="' + esc(id) + '">' + ico('trash', 14) + ' Hapus pertemuan</button></div>' : '');
   Ui.modal({ title: id ? 'Ubah Pertemuan' : 'Tambah Pertemuan', body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="ptSimpan" data-id="' + esc(id || '') + '" data-kelas="' + esc(kid) + '">Simpan</button>' });
 };
 Acts.ptSimpan = async function (el) {
@@ -162,6 +182,12 @@ Acts.ptSimpan = async function (el) {
   var rk = b.ringkas[r.data.kelas_id]; if (rk) rk.pertemuan = b.pertemuan.filter(function (x) { return x.kelas_id === r.data.kelas_id && x.status !== 'draf'; }).length;
   K.dirty(); K.save(); Ui.render();
 };
+Acts.ptDup = async function (el) {
+  var b = S.boot, r = await K.aksi('pertemuan.duplikat', { id: el.dataset.id }, { btn: el }); if (!r) return;
+  b.pertemuan.push(r.data.pertemuan); r.data.materi.forEach(function (m) { b.materi.push(m); }); r.data.tugas.forEach(function (t) { b.tugas.push(t); });
+  var rk = b.ringkas[r.data.pertemuan.kelas_id]; if (rk) rk.pertemuan = b.pertemuan.filter(function (x) { return x.kelas_id === r.data.pertemuan.kelas_id && x.status !== 'draf'; }).length;
+  Ui.closeModal(); V.sel = r.data.pertemuan.id; K.dirty(); K.save(); Ui.render();
+};
 Acts.ptHapus = async function (el) {
   var id = el.dataset.id, b = S.boot, X = K.ix(b), p = X.pt[id];
   if (!await Ui.konfirmasi('Hapus pertemuan “' + p.judul + '” beserta materi dan tugasnya? Tindakan ini tidak bisa dibatalkan.', 'Hapus', true)) return;
@@ -172,11 +198,16 @@ Acts.ptHapus = async function (el) {
 };
 
 /* ---------- tab Materi ---------- */
+K.ytId = function (u) { var m = String(u || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/))([\w-]{11})/); return m ? m[1] : ''; };
+Pages.embedYt = function (id, judul) { return '<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) + '" title="Video: ' + esc(judul) + '" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'; };
 Pages.fileRow = function (m) {
-  var ikon = Ui.jenisIkon(m.jenis);
-  return '<div class="filechip"><span class="fico">' + ico(ikon, 20) + '</span><div class="grow"><div class="b trunc">' + esc(m.judul) + '</div><div class="sm mute">' + esc(m.jenis) + (m.ukuran ? ' · ' + Ui.ukuran(m.ukuran) : '') + '</div></div>' +
-    (m.ada_file ? '<button class="btn soft sm" data-act="ambilFile" data-tipe="materi" data-id="' + esc(m.id) + '">' + ico('download', 14) + ' Unduh</button>' : '<a class="btn soft sm" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 14) + ' Buka</a>') +
-    (S.me.role !== 'peserta' && S.me.role !== 'ortu' ? '<button class="iconbtn" data-act="materiHapus" data-id="' + esc(m.id) + '" aria-label="Hapus">' + ico('trash', 18) + '</button>' : '') + '</div>';
+  var staf = S.me.role === 'admin' || S.me.role === 'pengajar', yt = m.url ? K.ytId(m.url) : '', ikon = m.jenis === 'teks' ? 'filetext' : Ui.jenisIkon(m.jenis), aksi;
+  var btn = function (act, label, icon) { return '<button class="btn soft sm" data-act="' + act + '" data-id="' + esc(m.id) + '" data-tipe="materi">' + ico(icon, 14) + ' ' + label + '</button>'; };
+  if (m.jenis === 'teks') aksi = btn('materiLihat', 'Baca', 'eye');
+  else if (m.ada_file) aksi = ((m.jenis === 'gambar' || m.jenis === 'pdf') ? btn('materiLihat', 'Lihat', 'eye') : '') + btn('ambilFile', 'Unduh', 'download');
+  else aksi = (yt ? btn('materiLihat', 'Putar', 'play') : '') + '<a class="btn soft sm" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 14) + ' Buka</a>';
+  return '<div class="filechip"><span class="fico">' + ico(ikon, 20) + '</span><div class="grow"><div class="b trunc">' + esc(m.judul) + '</div><div class="sm mute">' + (m.jenis === 'teks' ? 'bacaan' : esc(m.jenis)) + (m.ukuran ? ' · ' + Ui.ukuran(m.ukuran) : '') + '</div></div><div class="row gap8 wrap" style="justify-content:flex-end">' + aksi + '</div>' +
+    (staf ? '<button class="iconbtn" data-act="materiForm" data-id="' + esc(m.id) + '" aria-label="Ubah materi ' + esc(m.judul) + '">' + ico('edit', 18) + '</button><button class="iconbtn" data-act="materiHapus" data-id="' + esc(m.id) + '" aria-label="Hapus materi ' + esc(m.judul) + '">' + ico('trash', 18) + '</button>' : '') + '</div>';
 };
 Pages.tabMateri = function (k) {
   var X = K.ix(S.boot), pts = X.ptByKelas[k.id] || [];
@@ -187,23 +218,45 @@ Pages.tabMateri = function (k) {
   }).join('') + '</div>';
 };
 Acts.materiForm = function (el) {
-  var maks = Number(K.app().MAKS_MB_BAWAAN) || 10;
-  var body = '<div class="tabs" style="align-self:flex-start"><button class="on" data-act="mfTab" data-t="file">Unggah file</button><button data-act="mfTab" data-t="link">Tautan</button></div><div class="fld"><label>Judul materi *</label><input class="inp" id="mf-judul" placeholder="Contoh: Modul Pecahan (PDF)"></div>' +
-    '<div id="mf-file"><div class="dz" data-act="mfPilih"><input type="file" id="mf-input" hidden data-ch="mfFile">' + ico('upload', 26) + '<div class="b" style="margin-top:6px" id="mf-nama">Klik untuk memilih file</div><div class="hint">PDF, dokumen, slide, lembar kerja, audio, gambar, kode (maks ' + maks + ' MB)</div></div></div>' +
-    '<div id="mf-link" hidden class="fld"><label>Tautan (Drive, YouTube, dll.) *</label><input class="inp" id="mf-url" placeholder="https://"><span class="hint">Untuk video atau file besar, gunakan tautan.</span></div>';
-  Ui.modal({ title: 'Tambah Materi', body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="materiSimpan" data-pt="' + esc(el.dataset.pt) + '">Simpan</button>' });
-  V.mfMode = 'file'; V.mfFile = null;
+  var maks = Number(K.app().MAKS_MB_BAWAAN) || 10, id = el.dataset.id, m = id ? S.boot.materi.find(function (x) { return x.id === id; }) : null, pt = m ? m.pertemuan_id : el.dataset.pt;
+  var mode = m ? (m.jenis === 'teks' ? 'teks' : m.ada_file ? 'file' : 'link') : 'file', tabs = [['file', 'Unggah file'], ['link', 'Tautan'], ['teks', 'Teks / Bacaan']];
+  var body = '<div class="tabs" style="align-self:flex-start" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="' + (t[0] === mode ? 'on' : '') + '" aria-selected="' + (t[0] === mode) + '" data-act="mfTab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="fld"><label>Judul materi *</label><input class="inp" id="mf-judul" value="' + esc(m ? m.judul : '') + '" placeholder="Contoh: Modul Pecahan (PDF)"></div>' +
+    '<div id="mf-file"' + (mode === 'file' ? '' : ' hidden') + '>' + (m && m.ada_file ? '<div class="callout info" style="margin-bottom:10px">' + ico('info', 18) + '<div>File saat ini dipakai. Pilih file baru hanya bila ingin menggantinya; file lama otomatis dibuang.</div></div>' : '') + '<div class="dz" data-act="mfPilih"><input type="file" id="mf-input" hidden data-ch="mfFile">' + ico('upload', 26) + '<div class="b" style="margin-top:6px" id="mf-nama">' + (m && m.ada_file ? 'Klik untuk mengganti file' : 'Klik untuk memilih file') + '</div><div class="hint">PDF, dokumen, slide, lembar kerja, audio, gambar, kode (maks ' + maks + ' MB)</div></div></div>' +
+    '<div id="mf-link"' + (mode === 'link' ? '' : ' hidden') + ' class="fld"><label>Tautan (Drive, YouTube, dll.) *</label><input class="inp" id="mf-url" placeholder="https://" value="' + esc(m && !m.ada_file ? m.url : '') + '"><span class="hint">Tautan YouTube otomatis tampil sebagai pemutar video di Ruang Pertemuan.</span></div>' +
+    '<div id="mf-teks"' + (mode === 'teks' ? '' : ' hidden') + ' class="fld"><label>Isi bacaan *</label><textarea class="txt" id="mf-isi" maxlength="5000" style="min-height:160px" placeholder="Tulis ringkasan materi, langkah-langkah, atau catatan singkat...">' + esc(m ? m.isi : '') + '</textarea><span class="hint">Maksimal 5000 karakter. Baris baru dipertahankan.</span></div>';
+  Ui.modal({ title: id ? 'Ubah Materi' : 'Tambah Materi', body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="materiSimpan" data-id="' + esc(id || '') + '" data-pt="' + esc(pt) + '">Simpan</button>' });
+  V.mfMode = mode; V.mfFile = null;
 };
-Acts.mfTab = function (el) { V.mfMode = el.dataset.t; el.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === el); }); document.getElementById('mf-file').hidden = V.mfMode !== 'file'; document.getElementById('mf-link').hidden = V.mfMode !== 'link'; };
+Acts.mfTab = function (el) {
+  V.mfMode = el.dataset.t; el.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === el); b.setAttribute('aria-selected', b === el); });
+  document.getElementById('mf-file').hidden = V.mfMode !== 'file'; document.getElementById('mf-link').hidden = V.mfMode !== 'link'; document.getElementById('mf-teks').hidden = V.mfMode !== 'teks';
+};
 Acts.mfPilih = function () { document.getElementById('mf-input').click(); };
 Acts.mfFile = function (el) { var f = el.files[0]; if (!f) return; var maks = (Number(K.app().MAKS_MB_BAWAAN) || 10) * 1048576; if (f.size > maks) { el.value = ''; return Ui.toast('File terlalu besar. Maksimal ' + Math.round(maks / 1048576) + ' MB — gunakan tautan untuk file besar.', 'err'); } V.mfFile = f; document.getElementById('mf-nama').textContent = f.name + ' (' + Ui.ukuran(f.size) + ')'; if (!F('mf-judul')) document.getElementById('mf-judul').value = f.name.replace(/\.[^.]+$/, ''); };
 Acts.materiSimpan = async function (el) {
-  var data = { pertemuan_id: el.dataset.pt, judul: F('mf-judul').trim() };
+  var id = el.dataset.id, b = S.boot, cur = id ? b.materi.find(function (x) { return x.id === id; }) : null;
+  var data = { id: id || undefined, pertemuan_id: el.dataset.pt, judul: F('mf-judul').trim(), tipe: V.mfMode === 'link' ? 'tautan' : V.mfMode };
   if (!data.judul) return Ui.toast('Judul materi wajib diisi.', 'err');
   if (V.mfMode === 'link') { data.url = F('mf-url').trim(); if (!/^https?:\/\//i.test(data.url)) return Ui.toast('Tautan harus diawali http:// atau https://', 'err'); }
-  else { if (!V.mfFile) return Ui.toast('Pilih file atau gunakan tab Tautan.', 'err'); data.nama_file = V.mfFile.name; data.mime = V.mfFile.type; data.base64 = await Ui.bacaFile(V.mfFile); }
-  var r = await K.aksi('materi.simpan', data, { btn: el, label: 'Mengunggah...' }); if (!r) return;
-  Ui.closeModal(); S.boot.materi.push(r.data); K.dirty(); K.save(); Ui.render();
+  else if (V.mfMode === 'teks') { data.isi = F('mf-isi').trim(); if (!data.isi) return Ui.toast('Isi bacaan tidak boleh kosong.', 'err'); }
+  else { if (V.mfFile) { data.nama_file = V.mfFile.name; data.mime = V.mfFile.type; data.base64 = await Ui.bacaFile(V.mfFile); } else if (!(cur && cur.ada_file)) return Ui.toast('Pilih file atau gunakan tab Tautan / Teks.', 'err'); }
+  var r = await K.aksi('materi.simpan', data, { btn: el, label: V.mfFile ? 'Mengunggah...' : 'Menyimpan...' }); if (!r) return;
+  Ui.closeModal(); b = S.boot; if (id) b.materi = b.materi.map(function (x) { return x.id === id ? r.data : x; }); else b.materi.push(r.data); K.dirty(); K.save(); Ui.render();
+};
+/** Pratinjau: teks, video YouTube, gambar, dan PDF langsung di dalam aplikasi. */
+Pages.blobB64 = function (mime, b64) { var bin = atob(b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr], { type: mime || 'application/octet-stream' }); };
+Acts.materiLihat = async function (el) {
+  var d = K.D(), m = (d.materi || []).find(function (x) { return x.id === el.dataset.id; }); if (!m) return;
+  var tutup = '<button class="btn" data-act="modalX">Tutup</button>';
+  if (m.jenis === 'teks') return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="pre">' + esc(m.isi) + '</div>', foot: tutup });
+  var yt = !m.ada_file && m.url ? K.ytId(m.url) : '';
+  if (yt) return Ui.modal({ title: m.judul, size: 'lg', body: Pages.embedYt(yt, m.judul), foot: '<a class="btn sec" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 16) + ' Buka di YouTube</a>' + tutup });
+  Ui.sibuk(el, true, 'Memuat...'); var r = await Api.call('file.ambil', { tipe: 'materi', id: m.id }); Ui.sibuk(el, false);
+  if (!r.success) return Ui.toast(r.message || 'Gagal memuat file.', 'err');
+  var url = URL.createObjectURL(Pages.blobB64(r.data.mime, r.data.base64)), isi;
+  if (m.jenis === 'gambar') isi = '<img src="' + url + '" alt="' + esc(m.judul) + '" style="max-width:100%;border-radius:12px;display:block;margin:auto">';
+  else isi = '<iframe src="' + url + '" title="' + esc(m.judul) + '" style="width:100%;height:68vh;border:1px solid var(--line);border-radius:12px"></iframe><p class="hint mt8">Jika pratinjau tidak tampil di perangkat ini, gunakan tombol Unduh.</p>';
+  Ui.modal({ title: m.judul, size: 'lg', body: isi, foot: '<button class="btn sec" data-act="ambilFile" data-tipe="materi" data-id="' + esc(m.id) + '">' + ico('download', 16) + ' Unduh</button>' + tutup, onClose: function () { URL.revokeObjectURL(url); } });
 };
 Acts.materiHapus = async function (el) {
   var id = el.dataset.id, b = S.boot, m = b.materi.find(function (x) { return x.id === id; });
@@ -232,12 +285,12 @@ var FMT_PILIHAN = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'csv', 't
 Acts.tugasForm = function (el) {
   var b = S.boot, X = K.ix(b), id = el.dataset.id, t = id ? X.tugas[id] : { format: K.app().FORMAT_BAWAAN || 'pdf,docx,jpg,png', maks_mb: Number(K.app().MAKS_MB_BAWAAN) || 10 }, pt = id ? t.pertemuan_id : el.dataset.pt, sel = String(t.format || '').split(',');
   var body = '<div class="fld"><label>Judul tugas *</label><input class="inp" id="tf-judul" value="' + esc(t.judul || '') + '"></div><div class="fld"><label>Instruksi</label><textarea class="txt" id="tf-ins" maxlength="2000">' + esc(t.instruksi || '') + '</textarea></div>' +
-    '<div class="fld"><label>Format file yang diizinkan</label><div class="chips" id="tf-fmt">' + FMT_PILIHAN.map(function (f) { return '<span class="chip ' + (sel.indexOf(f) > -1 ? 'on' : '') + '" data-act="tfFmt">' + f + '</span>'; }).join('') + '</div></div>' +
-    '<div class="g g2" style="gap:12px"><div class="fld"><label>Batas ukuran (MB)</label><input type="number" min="1" max="10" class="inp" id="tf-mb" value="' + esc(t.maks_mb) + '"><span class="hint">Maksimal 10 MB. File lebih besar dikumpulkan lewat tautan.</span></div><div class="fld"><label>Tenggat</label><input type="datetime-local" class="inp" id="tf-tenggat" value="' + Wkt.toInp(t.tenggat) + '"></div></div>' +
+    '<div class="fld"><label>Format file yang diizinkan</label><div class="chips" id="tf-fmt">' + FMT_PILIHAN.map(function (f) { return '<button type="button" class="chip ' + (sel.indexOf(f) > -1 ? 'on' : '') + '" aria-pressed="' + (sel.indexOf(f) > -1) + '" data-act="tfFmt">' + f + '</button>'; }).join('') + '</div></div>' +
+    '<div class="g g2" style="gap:12px"><div class="fld"><label>Batas ukuran (MB)</label><input type="number" min="1" max="10" class="inp" id="tf-mb" value="' + esc(t.maks_mb) + '"><span class="hint">Maksimal 10 MB. File lebih besar dikumpulkan lewat tautan.</span></div><div class="fld"><label>Tenggat (' + Wkt.zona() + ')</label><input type="datetime-local" class="inp" id="tf-tenggat" value="' + Wkt.toInp(t.tenggat) + '"></div></div>' +
     (id ? '<div><button class="btn red sm" data-act="tugasHapus" data-id="' + esc(id) + '">' + ico('trash', 14) + ' Hapus tugas</button></div>' : '');
   Ui.modal({ title: id ? 'Ubah Tugas' : 'Buat Tugas', body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="tugasSimpan" data-id="' + esc(id || '') + '" data-pt="' + esc(pt) + '">Simpan</button>' });
 };
-Acts.tfFmt = function (el) { el.classList.toggle('on'); };
+Acts.tfFmt = function (el) { el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); };
 Acts.tugasSimpan = async function (el) {
   var id = el.dataset.id, b = S.boot, fmt = Array.prototype.map.call(document.querySelectorAll('#tf-fmt .chip.on'), function (c) { return c.textContent; }).join(',');
   var data = { id: id || undefined, pertemuan_id: el.dataset.pt, judul: F('tf-judul').trim(), instruksi: F('tf-ins'), format: fmt, maks_mb: Number(F('tf-mb')) || 10, tenggat: Wkt.fromInp(F('tf-tenggat')) };
@@ -260,7 +313,7 @@ Pages.tabPeserta = function (k) {
   return '<div class="card flush"><div class="toolbar"><h3 class="grow">Peserta kelas (' + ids.length + ')</h3><button class="btn" data-act="anggotaForm" data-id="' + esc(k.id) + '">' + ico('plus', 16) + ' Tambah peserta</button></div>' +
     (rows.length ? '<div class="tw"><table class="tbl"><thead><tr><th>Peserta</th><th class="hide-m">Jenjang</th><th style="min-width:150px">Penyelesaian</th><th class="hide-m">Tugas</th><th class="hide-m">Aktif terakhir</th><th></th></tr></thead><tbody>' + rows.map(function (u) {
       var r = lap[u.id];
-      return '<tr><td><div class="row">' + Ui.avatar(u.nama, 's') + '<div><div class="b">' + esc(u.nama) + '</div><div class="sm mute">' + esc(u.email || '') + '</div></div></div></td><td class="hide-m">' + esc(K.jenjangNama(u.jenjang_id)) + '</td><td>' + (r ? Ui.progress(r.persen) : '<span class="skel" style="display:inline-block;width:90px;height:10px"></span>') + '</td><td class="hide-m">' + (r ? r.tugas_terkumpul + '/' + r.tugas_total : '-') + '</td><td class="hide-m sm mute">' + (r ? esc(Wkt.rel(r.terakhir_aktif)) : '-') + '</td><td class="tr"><button class="iconbtn" title="Keluarkan dari kelas" data-act="anggotaHapus" data-k="' + esc(k.id) + '" data-id="' + esc(u.id) + '">' + ico('x', 18) + '</button></td></tr>';
+      return '<tr><td><div class="row">' + Ui.avatar(u.nama, 's') + '<div><div class="b">' + esc(u.nama) + (u.status === 'nonaktif' ? ' <span class="badge b-gray">Nonaktif</span>' : '') + '</div><div class="sm mute">' + esc(u.email || '') + '</div></div></div></td><td class="hide-m">' + esc(K.jenjangNama(u.jenjang_id)) + '</td><td>' + (r ? Ui.progress(r.persen) : '<span class="skel" style="display:inline-block;width:90px;height:10px"></span>') + '</td><td class="hide-m">' + (r ? r.tugas_terkumpul + '/' + r.tugas_total : '-') + '</td><td class="hide-m sm mute">' + (r ? esc(Wkt.rel(r.terakhir_aktif)) : '-') + '</td><td class="tr"><button class="iconbtn" title="Keluarkan dari kelas" data-act="anggotaHapus" data-k="' + esc(k.id) + '" data-id="' + esc(u.id) + '">' + ico('x', 18) + '</button></td></tr>';
     }).join('') + '</tbody></table></div>' : Ui.empty('users', 'Belum ada peserta di kelas ini.', '<div class="mt8"><button class="btn sm" data-act="anggotaForm" data-id="' + esc(k.id) + '">Tambah peserta</button></div>')) + '</div>';
 };
 Acts.anggotaForm = function (el) {
@@ -293,7 +346,7 @@ Pages.pertemuanDetail = function (parts) {
   if (!p) return P.pesanKosong('Pertemuan tidak ditemukan.') + '<a class="btn sec mt16" href="#/pertemuan">' + ico('arrowL', 16) + ' Kembali</a>';
   var k = X.kelas[p.kelas_id], ms = X.materiByPt[p.id] || [], ts = X.tugasByPt[p.id] || [], pts = X.ptByKelas[k.id] || [];
   var head = '<div class="row wrap mb" style="gap:16px;align-items:flex-start"><a class="iconbtn" style="background:#fff;border:1px solid var(--line)" href="#/kelas/' + esc(k.id) + '" aria-label="Kembali">' + ico('arrowL') + '</a><div class="grow"><div class="row gap8 wrap sm"><span class="pill">' + esc(k.nama) + '</span>' + Ui.badge(p.status) + '</div><h1 style="margin-top:6px">Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1><div class="mmeta" style="font-size:13px"><span>' + ico('calendar', 14) + ' Buka: ' + esc(Wkt.fmt(p.buka)) + '</span><span>' + ico('clock', 14) + ' Tenggat: ' + esc(Wkt.fmt(p.tenggat)) + '</span></div></div><button class="btn sec" data-act="ptForm" data-id="' + esc(p.id) + '">' + ico('edit', 16) + ' Ubah pertemuan</button></div>';
-  var desk = p.deskripsi ? '<section class="card mb"><h3 style="margin-bottom:6px">Deskripsi</h3><p class="ink2">' + esc(p.deskripsi) + '</p></section>' : '';
+  var desk = p.deskripsi ? '<section class="card mb"><h3 style="margin-bottom:6px">Deskripsi</h3><p class="ink2 pre">' + esc(p.deskripsi) + '</p></section>' : '';
   var mat = '<section class="card"><div class="chead"><span class="ibox">' + ico('folder') + '</span><h2 class="grow">Materi (' + ms.length + ')</h2><button class="btn soft sm" data-act="materiForm" data-pt="' + esc(p.id) + '">' + ico('plus', 14) + ' Tambah</button></div>' + (ms.length ? '<div class="col" style="gap:8px">' + ms.map(Pages.fileRow).join('') + '</div>' : Ui.empty('folder', 'Belum ada materi.')) + '</section>';
   var tug = '<section class="card"><div class="chead"><span class="ibox amb">' + ico('clipboard') + '</span><h2 class="grow">Tugas (' + ts.length + ')</h2><button class="btn soft sm" data-act="tugasForm" data-pt="' + esc(p.id) + '">' + ico('plus', 14) + ' Tambah</button></div>' + (ts.length ? '<div class="col" style="gap:8px">' + ts.map(function (t) { return '<div class="filechip"><span class="fico">' + ico('clipboard', 20) + '</span><div class="grow"><div class="b trunc">' + esc(t.judul) + '</div><div class="sm mute">Tenggat ' + esc(Wkt.fmt(t.tenggat)) + ' · ' + esc((t.format || '').toUpperCase().replace(/,/g, ', ')) + ' · maks ' + t.maks_mb + ' MB</div></div><button class="iconbtn" data-act="tugasForm" data-id="' + esc(t.id) + '">' + ico('edit', 18) + '</button></div>'; }).join('') + '</div>' : Ui.empty('clipboard', 'Belum ada tugas.')) + '</section>';
   V.sel = p.id;

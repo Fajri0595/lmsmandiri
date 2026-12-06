@@ -2,12 +2,12 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var MENU = {
-    admin: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['pengguna', '#/pengguna', 'Pengguna', 'users'], ['notifikasi', '#/notifikasi', 'Notifikasi', 'bell', 'Tahap 2'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['pengaturan', '#/pengaturan', 'Pengaturan', 'settings'], ['profil', '#/profil', 'Profil', 'user']],
+    admin: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['pengguna', '#/pengguna', 'Pengguna', 'users'], ['notifikasi', '#/notifikasi', 'Notifikasi', 'bell'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['pengaturan', '#/pengaturan', 'Pengaturan', 'settings'], ['profil', '#/profil', 'Profil', 'user']],
     pengajar: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['profil', '#/profil', 'Profil', 'user']],
     peserta: [['dashboard', '#/', 'Beranda', 'dashboard'], ['kelas', '#/kelas', 'Kelas Saya', 'school'], ['tugas', '#/tugas', 'Tugas & Nilai', 'clipboard'], ['profil', '#/profil', 'Profil', 'user']],
-    ortu: [['dashboard', '#/', 'Beranda', 'dashboard'], ['profil', '#/profil', 'Profil', 'user']]
+    ortu: [['dashboard', '#/', 'Beranda', 'dashboard'], ['kelas', '#/kelas', 'Kelas Anak', 'school'], ['tugas', '#/tugas', 'Tugas & Nilai', 'clipboard'], ['profil', '#/profil', 'Profil', 'user']]
   };
-  var BNAV = { admin: ['dashboard', 'kelas', 'penilaian', 'pengguna'], pengajar: ['dashboard', 'kelas', 'penilaian', 'laporan'], peserta: ['dashboard', 'kelas', 'tugas', 'profil'], ortu: ['dashboard', 'profil'] };
+  var BNAV = { admin: ['dashboard', 'kelas', 'penilaian', 'pengguna'], pengajar: ['dashboard', 'kelas', 'penilaian', 'laporan'], peserta: ['dashboard', 'kelas', 'tugas', 'profil'], ortu: ['dashboard', 'kelas', 'tugas', 'profil'] };
   var EXTRA = { peserta: ['ruang'], ortu: ['ruang'] };
 
   function parts() { var h = (location.hash || '#/').replace(/^#\/?/, ''); return h.split('/').filter(Boolean).map(decodeURIComponent); }
@@ -20,8 +20,8 @@
       Sync.stop(); $('app').hidden = true; $('boot').hidden = true; var L = $('login'); L.hidden = false; document.body.classList.remove('sd');
       var nama = ''; try { nama = localStorage.getItem('lms_appname') || ''; } catch (e) { } nama = nama || CFG.NAMA_APP; document.title = nama;
       L.innerHTML = '<div class="login-wrap"><form class="login-card" id="lf" autocomplete="on" novalidate><div class="row" style="margin-bottom:22px"><span class="logo">' + ico('school', 22) + '</span><div><b style="font-size:17px">' + esc(nama) + '</b><div class="sm mute">Portal Pembelajaran</div></div></div><h1>Selamat datang</h1><p class="mute" style="margin:4px 0 20px">Masuk untuk melanjutkan belajar dan mengajar.</p>' +
-        '<div id="lf-std"><div class="fld"><label for="lf-email">Email</label><div class="iw"><span>' + ico('mail', 18) + '</span><input class="inp" id="lf-email" type="email" autocomplete="username" inputmode="email" placeholder="nama@email.com"></div></div><div class="fld mt16"><label for="lf-kode">Kode akses</label><div class="iw"><span>' + ico('key', 18) + '</span><input class="inp" id="lf-kode" type="password" autocomplete="current-password" placeholder="Kode akses dari admin"></div></div></div>' +
-        '<div id="lf-dar" hidden><div class="callout mb">' + ico('alert', 18) + '<div>Akses darurat hanya untuk pemulihan bila admin tidak bisa masuk.</div></div><div class="fld"><label>Nama pengguna darurat</label><input class="inp" id="lf-du" autocomplete="off"></div><div class="fld mt16"><label>Kata sandi darurat</label><input class="inp" id="lf-dp" type="password" autocomplete="off"></div></div>' +
+        '<div id="lf-std"><div class="fld"><label for="lf-email">Email</label><div class="iw"><span>' + ico('mail', 18) + '</span><input class="inp" id="lf-email" type="email" autocomplete="username" inputmode="email" placeholder="nama@email.com"></div></div><div class="fld mt16"><label for="lf-kode">Kode akses</label>' + Ui.pw('lf-kode', 'Kode akses dari admin', 'current-password') + '</div></div>' +
+        '<div id="lf-dar" hidden><div class="callout mb">' + ico('alert', 18) + '<div>Akses darurat hanya untuk pemulihan bila admin tidak bisa masuk.</div></div><div class="fld"><label>Nama pengguna darurat</label><input class="inp" id="lf-du" autocomplete="off"></div><div class="fld mt16"><label for="lf-dp">Kata sandi darurat</label>' + Ui.pw('lf-dp', '', 'off') + '</div></div>' +
         '<div class="ferr mt8" id="lf-err" role="alert">' + esc(pesan || '') + '</div><button class="btn blk mt16" id="lf-go" type="submit">Masuk ' + ico('arrowR', 16) + '</button>' +
         '<div class="row sp mt24 sm"><button type="button" class="btn gh sm" data-act="loginBantuan" style="padding:0">' + ico('help', 16) + ' Butuh bantuan masuk?</button><button type="button" class="btn gh sm" data-act="loginDarurat" style="padding:0;color:var(--mute)">Akses darurat</button></div></form></div>';
       $('lf').onsubmit = function (e) { e.preventDefault(); App.login(); };
@@ -42,12 +42,12 @@
     masuk: function () {
       $('login').hidden = true; $('login').innerHTML = ''; $('boot').hidden = true; $('app').hidden = false;
       try { localStorage.setItem('lms_appname', K.namaApp()); } catch (e) { }
-      document.title = K.namaApp(); V.dibuka = {};
+      document.title = K.namaApp(); V.dibuka = {}; if (window.NT) NT.reset();
       if (!location.hash || !boleh(parts()[0] || '')) location.hash = '#/';
       App.shell(); Ui.render(); Sync.start();
       if (S.me.role === 'admin' || S.me.role === 'pengajar') setTimeout(function () { Sync.muatBerat(); }, 1200);
     },
-    logout: function () { K.clear(); Sync.stop(); V = {}; location.hash = '#/'; App.showLogin(); },
+    logout: function () { K.clear(); Sync.stop(); V = {}; if (window.NT) { NT.reset(); } location.hash = '#/'; App.showLogin(); },
 
     /* ---------- SHELL ---------- */
     shell: function () {
@@ -87,10 +87,15 @@
     var p = parts(), name = p[0] || 'dashboard', view = $('view');
     if (!boleh(p[0] || '')) { location.hash = '#/'; return; }
     var same = lastRoute === location.hash, y = window.scrollY;
+    // simpan ketikan pengguna (draf) agar tidak hilang saat tampilan disegarkan di latar belakang
+    var draft = {};
+    view.querySelectorAll('input[id],textarea[id]').forEach(function (e) { if (e.type !== 'file' && e.type !== 'checkbox' && e.value !== e.defaultValue) draft[e.id] = { v: e.value, dv: e.defaultValue }; });
     document.body.classList.toggle('sd', K.sd());
+    ['sd', 'standar', 'dewasa'].forEach(function (m) { document.body.classList.toggle('mode-' + m, K.mode() === m); });
     var html;
     try { html = Ui.pilihHalaman(name, p); } catch (e) { console.error(e); html = '<div class="card">' + Ui.empty('alert', 'Terjadi kesalahan saat menampilkan halaman ini.', '<div class="mt8"><button class="btn sm" onclick="location.reload()">Muat ulang</button></div>') + '</div>'; }
     view.innerHTML = html; lastRoute = location.hash;
+    Object.keys(draft).forEach(function (id) { var e = document.getElementById(id); if (e && e.defaultValue === draft[id].dv) e.value = draft[id].v; });
     App.topbar(p);
     document.querySelectorAll('[data-nav]').forEach(function (a) { var k = a.dataset.nav, on = k === name || (name === 'ruang' && k === 'kelas') || (k === 'dashboard' && name === 'dashboard'); a.classList.toggle('on', on); });
     $('side').classList.remove('open'); $('scrim').classList.remove('on');
@@ -104,7 +109,7 @@
       case 'pertemuan': return p[1] ? Pages.pertemuanDetail(p) : Pages.pertemuanList();
       case 'penilaian': return Pages.penilaian(p);
       case 'pengguna': return Pages.pengguna();
-      case 'notifikasi': return Pages.notifikasi();
+      case 'notifikasi': return Pages.notifikasi(p);
       case 'laporan': return Pages.laporan();
       case 'pengaturan': return Pages.pengaturan();
       case 'profil': return Pages.profil();
@@ -130,14 +135,31 @@
     var T = { admin: ['Buat akun di menu <b>Pengguna</b> (atau Impor CSV).', 'Buat <b>Kelas</b>, tetapkan pengajar, tambahkan peserta.', 'Susun pertemuan dan prasyarat di detail kelas.', 'Pantau di <b>Dashboard</b> dan <b>Laporan</b>.'], pengajar: ['Buka <b>Kelas</b> Anda, tambahkan pertemuan, materi, dan tugas.', 'Atur urutan dengan seret kartu; atur prasyarat di panel kanan.', 'Nilai pengumpulan di <b>Tugas & Penilaian</b>.', 'Lihat peserta pasif di Dashboard.'], peserta: ['Mulai dari kartu <b>Langkah berikutnya</b> di Beranda.', 'Pertemuan terkunci akan terbuka setelah prasyaratnya selesai.', 'Kumpulkan tugas di Ruang Pertemuan, lalu tandai selesai.', 'Cek nilai dan umpan balik di <b>Tugas & Nilai</b>.'], ortu: ['Pilih nama anak di bagian atas (bila lebih dari satu).', 'Lihat progres, tenggat, dan nilai.', 'Akun orang tua hanya bisa melihat, tidak bisa mengubah.', 'Hubungi pengajar bila ada pertanyaan.'] };
     Ui.modal({ title: 'Panduan Singkat', body: '<ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px">' + T[S.me.role].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>', foot: '<button class="btn" data-act="modalX">Mengerti</button>' });
   };
-  Acts.cari = function () { Ui.modal({ title: 'Cari', body: '<div class="iw"><span>' + ico('search', 18) + '</span><input class="inp" id="cr-q" placeholder="Cari kelas, pertemuan' + (S.me.role === 'admin' ? ', pengguna' : '') + '" data-in="cariQ" autocomplete="off"></div><div id="cr-hasil">' + Ui.empty('search', 'Ketik untuk mencari.') + '</div>' }); };
+  Acts.cari = function () { Ui.modal({ title: 'Cari', body: '<div class="iw"><span>' + ico('search', 18) + '</span><input class="inp" id="cr-q" placeholder="Cari kelas, pertemuan, tugas, materi' + (S.me.role === 'admin' ? ', pengguna' : '') + '" data-in="cariQ" autocomplete="off" aria-label="Kata kunci pencarian"></div><div id="cr-hasil">' + Ui.empty('search', 'Ketik untuk mencari. Pintasan: Ctrl+K') + '</div>' }); };
   Acts.cariQ = Ui.debounce(function (el) {
-    var q = el.value.trim().toLowerCase(), d = K.D(), X = K.ix(d), out = []; if (!q) { $('cr-hasil').innerHTML = Ui.empty('search', 'Ketik untuk mencari.'); return; }
+    var q = el.value.trim().toLowerCase(), d = K.D(), X = K.ix(d), out = [], hasil = $('cr-hasil'), peran = S.me.role === 'peserta' || S.me.role === 'ortu';
+    if (!q) { hasil.innerHTML = Ui.empty('search', 'Ketik untuk mencari. Pintasan: Ctrl+K'); return; }
+    var ptHref = function (id) { return (peran ? '#/ruang/' : '#/pertemuan/') + id; };
     (d.kelas || []).forEach(function (k) { if (k.nama.toLowerCase().indexOf(q) > -1) out.push(['school', k.nama, 'Kelas', '#/kelas/' + k.id]); });
-    (d.pertemuan || []).forEach(function (p) { if (p.judul.toLowerCase().indexOf(q) > -1 && X.kelas[p.kelas_id]) out.push(['video', p.judul, 'Pertemuan · ' + X.kelas[p.kelas_id].nama, (S.me.role === 'peserta' || S.me.role === 'ortu' ? '#/ruang/' : '#/pertemuan/') + p.id]); });
-    if (S.me.role === 'admin') (d.users || []).forEach(function (u) { if ((u.nama + ' ' + u.email).toLowerCase().indexOf(q) > -1) out.push(['user', u.nama, Ui.ROLE_L[u.role] + ' · ' + u.email, '#/pengguna']); });
-    $('cr-hasil').innerHTML = out.length ? out.slice(0, 12).map(function (r) { return '<a class="lrow click" href="' + esc(r[3]) + '" data-act="modalX"><span class="ibox">' + ico(r[0]) + '</span><div class="grow"><div class="t trunc">' + esc(r[1]) + '</div><div class="s trunc">' + esc(r[2]) + '</div></div></a>'; }).join('') : Ui.empty('search', 'Tidak ada hasil.');
+    (d.pertemuan || []).forEach(function (p) { if (p.judul.toLowerCase().indexOf(q) > -1 && X.kelas[p.kelas_id]) out.push(['video', p.judul, 'Pertemuan · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
+    (d.tugas || []).forEach(function (t) { var p = X.pt[t.pertemuan_id]; if (p && X.kelas[p.kelas_id] && t.judul.toLowerCase().indexOf(q) > -1) out.push(['clipboard', t.judul, 'Tugas · Pertemuan ' + p.urutan + ' · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
+    (d.materi || []).forEach(function (m) { var p = X.pt[m.pertemuan_id]; if (p && X.kelas[p.kelas_id] && m.judul.toLowerCase().indexOf(q) > -1) out.push(['folder', m.judul, 'Materi · Pertemuan ' + p.urutan + ' · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
+    if (S.me.role === 'admin') (d.users || []).forEach(function (u) { if ((u.nama + ' ' + u.email).toLowerCase().indexOf(q) > -1) out.push(['user', u.nama, Ui.ROLE_L[u.role] + ' · ' + u.email, '#/pengguna', u.nama]); });
+    hasil.innerHTML = out.length ? out.slice(0, 14).map(function (r) { return '<a class="lrow click" href="' + esc(r[3]) + '" data-act="' + (r[4] ? 'cariUser' : 'modalX') + '"' + (r[4] ? ' data-q="' + esc(r[4]) + '"' : '') + '><span class="ibox">' + ico(r[0]) + '</span><div class="grow"><div class="t trunc">' + esc(r[1]) + '</div><div class="s trunc">' + esc(r[2]) + '</div></div></a>'; }).join('') : Ui.empty('search', 'Tidak ada hasil.');
   }, 120);
+  /** Hasil pencarian pengguna: buka halaman Pengguna dengan filter terisi. */
+  Acts.cariUser = function (el) { V.usr = V.usr || { q: '', role: '', status: '', page: 1 }; V.usr.q = el.dataset.q; V.usr.page = 1; Ui.closeModal(); };
+  Acts.togPw = function (el) {
+    var inp = el.parentNode.querySelector('input'), tampil = inp.type === 'password';
+    inp.type = tampil ? 'text' : 'password'; el.innerHTML = ico(tampil ? 'eyeOff' : 'eye', 18);
+    el.setAttribute('aria-label', tampil ? 'Sembunyikan kode akses' : 'Tampilkan kode akses'); el.setAttribute('aria-pressed', tampil ? 'true' : 'false');
+  };
+  Acts.skipKonten = function (el, e) { if (e) e.preventDefault(); var v = $('view'); v.focus(); };
+  Acts.sortTbl = function (el) {
+    V.sort = V.sort || {}; var t = el.dataset.t, k = el.dataset.k, st = V.sort[t];
+    V.sort[t] = st && st.k === k ? { k: k, d: -st.d } : { k: k, d: 1 };
+    if (Pages.refresh && Pages.refresh[t]) Pages.refresh[t](); else Ui.render();
+  };
 
   /* ---------- DELEGASI EVENT ---------- */
   document.addEventListener('click', function (e) {
@@ -157,11 +179,27 @@
   document.addEventListener('drop', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (!z || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); var inp = z.querySelector('input[type=file]'); if (inp) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.me) Sync.check(); });
 
+  // Keyboard: Enter/Spasi mengaktifkan elemen klik non-native; Ctrl+K membuka pencarian
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K') && S.me && !$('app').hidden) { e.preventDefault(); if (!Ui.isModalOpen()) Acts.cari(); else { var q = $('cr-q'); if (q) q.focus(); } return; }
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (!t || /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+    if (t.matches && t.matches('[data-act],tr[data-href],th.sortable')) { e.preventDefault(); t.click(); }
+  });
+  // indikator offline
+  function statusJaringan() { var o = $('offline'); if (!o) return; var off = navigator.onLine === false; o.hidden = !off; o.innerHTML = off ? ico('wifiOff', 16) + ' Anda sedang offline. Perubahan baru bisa disimpan setelah tersambung kembali.' : ''; if (!off && S.me && S.boot) Sync.soon(300); }
+  window.addEventListener('online', statusJaringan); window.addEventListener('offline', statusJaringan);
+  // aksesibilitas otomatis untuk konten yang dirender ulang
+  var a11yT; function jadwalA11y() { clearTimeout(a11yT); a11yT = setTimeout(function () { Ui.a11y($('view')); }, 30); }
+  if (window.MutationObserver) new MutationObserver(jadwalA11y).observe(document.getElementById('view'), { childList: true, subtree: true });
+
   Api.onAuth = function (msg) { if (S.me) { K.clear(); App.showLogin(msg || 'Sesi berakhir. Silakan masuk kembali.'); } };
 
   /* ---------- MULAI ---------- */
   function init() {
     Api.warm('boot');
+    statusJaringan();
     if (K.load()) { App.masuk(); Sync.check(true); }
     else App.showLogin();
     $('boot').hidden = true;
