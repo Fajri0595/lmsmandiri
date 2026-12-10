@@ -130,7 +130,7 @@ h3{font-size:15.5px;line-height:23px;font-weight:600;letter-spacing:-.01em}
 @keyframes pgDeep{from{opacity:0;transform:translate3d(18px,0,0) scale(.992)}to{opacity:1;transform:none}}
 .stagger-in{animation:stgIn .3s var(--ease) both;animation-delay:calc(var(--st,0) * 38ms)}
 @keyframes stgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.iconbtn{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--ink2);position:relative;transition:background .15s var(--ease),color .15s var(--ease),transform .12s}
+.iconbtn{width:38px;height:38px;border-radius:10px;display:inline-grid;place-items:center;vertical-align:middle;color:var(--ink2);position:relative;transition:background .15s var(--ease),color .15s var(--ease),transform .12s}
 .iconbtn:not([disabled]):hover{background:var(--pri-x);color:var(--pri)} .iconbtn:not([disabled]):active{transform:scale(.95)} .iconbtn[disabled]{opacity:.35;cursor:not-allowed}
 .dot{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--err);border:2px solid #fff}
 .avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:13px;color:#fff;flex:none;background:linear-gradient(135deg,#1d4ed8,#1e3a8a);box-shadow:0 2px 6px rgba(29,78,216,.2)}
@@ -274,8 +274,9 @@ a.card:hover,.lap-card:hover{border-color:#c7d4e8;box-shadow:var(--sh-md);transf
 /* table */
 .tw{overflow-x:auto}
 table.tbl{width:100%;border-collapse:collapse;font-size:14px}
-.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:700;padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface-sub)}
-.tbl td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle;transition:background .12s}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:700;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface-sub)}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle;transition:background .12s}
+.tbl td .iconbtn{width:34px;height:34px;margin-left:2px}
 .tbl tr:hover td{background:var(--surface-hover)} .tbl tr.click{cursor:pointer}
 .tbl tr:last-child td{border-bottom:0}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
