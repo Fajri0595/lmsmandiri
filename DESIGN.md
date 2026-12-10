@@ -16,7 +16,9 @@ Semua komponen dan grafik SVG menggunakan token CSS di `css/style.css` (`:root` 
 |---|---|---|---|
 | Background (`--bg`) | `#f4f6fb` | `#0b1220` | Latar lembut untuk mengurangi silau baca jangka panjang |
 | Surface (`--surface`) | `#ffffff` | `#111a2e` | Pemisah bersih antara kanvas dan kartu konten |
-| Primary (`--pri`) | `#1d4ed8` | `#3b82f6` | Biru akademik yang terpercaya dan kontras tinggi |
+| Primary (`--pri`) | `#1d4ed8` | `#3b82f6` | Biru akademik untuk aksi utama dan navigasi |
+| Secondary Teal (`--teal`) | `#0f766e` | `#2dd4bf` | Progres belajar, pertemuan, dan aksen gradasi institusional |
+| Accent Violet (`--vio`) | `#6d28d9` | `#a78bfa` | Metrik peserta dan ringkasan analitik |
 | Teks Utama (`--ink`) | `#0f172a` | `#f1f5f9` | Kontras > 12:1 di atas permukaan kartu |
 | Teks Sekunder (`--mute`) | `#475569` | `#94a3b8` | Memenuhi standar WCAG AA (>= 4.5:1) untuk teks kecil |
 | Semantik Sukses (`--ok`) | `#15803d` | `#22c55e` | Status selesai, nilai baik, dan koneksi aktif |

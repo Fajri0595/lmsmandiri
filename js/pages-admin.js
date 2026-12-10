@@ -14,7 +14,7 @@ Pages.usrTbl = function () {
   var pg = Ui.slice(rows, f.page, 10);
   if (!rows.length) return Ui.empty('users', 'Tidak ada pengguna yang cocok.');
   return '<div class="tw"><table class="tbl"><thead><tr>' + Ui.th('Pengguna', 'pengguna', 'nama') + Ui.th('Peran', 'pengguna', 'role') + Ui.th('Jenjang', 'pengguna', 'jenjang').replace('class="sortable', 'class="hide-m sortable') + '<th class="hide-m">WhatsApp</th>' + Ui.th('Aktif terakhir', 'pengguna', 'terakhir').replace('class="sortable', 'class="hide-m sortable') + Ui.th('Status', 'pengguna', 'status') + '<th></th></tr></thead><tbody>' + pg.map(function (u) {
-    return '<tr><td><div class="row">' + Ui.avatar(u.nama, 's') + '<div><div class="b">' + esc(u.nama) + '</div><div class="sm mute">' + esc(u.email) + '</div></div></div></td><td><span class="pill">' + esc(Ui.ROLE_L[u.role]) + '</span></td><td class="hide-m">' + (u.jenjang_id ? esc(K.jenjangNama(u.jenjang_id)) : '-') + '</td><td class="hide-m">' + esc(u.no_wa || '-') + '</td><td class="hide-m sm mute">' + esc(Wkt.rel(u.terakhir_aktif)) + '</td><td>' + Ui.badge(u.status) + '</td><td class="tr" style="white-space:nowrap"><button class="iconbtn" title="Ubah" aria-label="Ubah ' + esc(u.nama) + '" data-act="userForm" data-id="' + esc(u.id) + '">' + ico('edit', 18) + '</button><button class="iconbtn" title="Buat kode akses baru" aria-label="Buat kode akses baru untuk ' + esc(u.nama) + '" data-act="userReset" data-id="' + esc(u.id) + '">' + ico('key', 18) + '</button><button class="iconbtn" title="' + (u.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan') + '" aria-label="' + (u.status === 'aktif' ? 'Nonaktifkan ' : 'Aktifkan ') + esc(u.nama) + '" data-act="userStatus" data-id="' + esc(u.id) + '">' + ico(u.status === 'aktif' ? 'lock' : 'check', 18) + '</button></td></tr>';
+    return '<tr><td><div class="row">' + Ui.avatar(u.nama, 's') + '<div><div class="b">' + esc(u.nama) + '</div><div class="sm mute">' + esc(u.email) + '</div></div></div></td><td><span class="pill">' + esc(Ui.ROLE_L[u.role]) + '</span></td><td class="hide-m">' + (u.jenjang_id ? esc(K.jenjangNama(u.jenjang_id)) : '-') + '</td><td class="hide-m">' + esc(u.no_wa || '-') + '</td><td class="hide-m sm mute">' + esc(Wkt.rel(u.terakhir_aktif)) + '</td><td>' + Ui.badge(u.status) + '</td><td class="tr" style="white-space:nowrap"><button class="iconbtn" title="Ubah" aria-label="Ubah ' + esc(u.nama) + '" data-act="userForm" data-id="' + esc(u.id) + '">' + ico('edit', 18) + '</button><button class="iconbtn" title="Buat PIN baru" aria-label="Buat PIN baru untuk ' + esc(u.nama) + '" data-act="userReset" data-id="' + esc(u.id) + '">' + ico('key', 18) + '</button><button class="iconbtn" title="' + (u.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan') + '" aria-label="' + (u.status === 'aktif' ? 'Nonaktifkan ' : 'Aktifkan ') + esc(u.nama) + '" data-act="userStatus" data-id="' + esc(u.id) + '">' + ico(u.status === 'aktif' ? 'lock' : 'check', 18) + '</button></td></tr>';
   }).join('') + '</tbody></table></div>' + Ui.pager(rows.length, f.page, 10, 'usrPg');
 };
 Pages.refresh = Pages.refresh || {}; Pages.refresh.pengguna = function () { document.getElementById('usr-tbl').innerHTML = Pages.usrTbl(); };
@@ -29,7 +29,7 @@ Acts.userForm = function (el) {
     '<div class="g g2" style="gap:12px"><div class="fld"><label>Peran *</label><select class="sel" id="uf-role" data-ch="ufRole"' + (self ? ' disabled' : '') + '>' + Ui.opt([['peserta', 'Peserta'], ['pengajar', 'Pengajar'], ['ortu', 'Orang Tua'], ['admin', 'Admin']], 0, 1, u.role) + '</select></div><div class="fld"><label>Jenjang</label><select class="sel" id="uf-jenjang">' + Ui.opt(b.jenjang, 'id', 'nama', u.jenjang_id, 'Tidak ada') + '</select></div></div>' +
     '<div class="fld"><label>Nomor WhatsApp</label><input class="inp" id="uf-wa" value="' + esc(u.no_wa || '') + '" placeholder="08xxxxxxxxxx" inputmode="tel"></div>' +
     '<div class="fld" id="uf-ortu-w"' + (u.role === 'peserta' ? '' : ' hidden') + '><label id="uf-ortu-l">Orang tua / wali</label>' + (ortu.length ? '<div class="chips" id="uf-ortu" role="group" aria-labelledby="uf-ortu-l">' + ortu.map(function (o) { var on = String(u.ortu_id || '').split(',').indexOf(o.id) > -1; return '<button type="button" class="chip ' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-act="ufOrtu" data-id="' + esc(o.id) + '">' + esc(o.nama) + '</button>'; }).join('') + '</div>' : '<span class="mute sm">Belum ada akun Orang Tua. Buat dulu dengan peran Orang Tua.</span>') + '<span class="hint">Satu peserta boleh punya lebih dari satu orang tua/wali. Orang tua hanya bisa melihat (tidak mengubah).</span></div>' +
-    (id ? '' : '<div class="callout info">' + ico('info', 18) + '<div>Kode akses awal dibuat otomatis dan hanya tampil sekali setelah disimpan.</div></div>');
+    (id ? '' : '<div class="callout info">' + ico('info', 18) + '<div>PIN awal (6 digit angka) dibuat otomatis dan hanya tampil sekali setelah disimpan.</div></div>');
   Ui.modal({ title: id ? 'Ubah Pengguna' : 'Tambah Pengguna', drawer: true, body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="userSimpan" data-id="' + esc(id || '') + '">Simpan</button>' });
 };
 Acts.ufOrtu = function (el) { el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); };
@@ -45,12 +45,12 @@ Acts.userSimpan = async function (el) {
   if (r.data.kode) Pages.tampilKode(r.data.user.nama, r.data.user.email, r.data.kode);
 };
 Pages.tampilKode = function (nama, email, kode) {
-  Ui.modal({ title: 'Kode Akses Pengguna', body: '<p>Berikan kode ini kepada <b>' + esc(nama) + '</b> (' + esc(email) + '). Kode <b>hanya tampil sekali</b> dan tidak bisa dilihat lagi.</p><div class="kode" id="kode-teks">' + esc(kode) + '</div><div class="callout">' + ico('alert', 18) + '<div>Sarankan pengguna mengganti kode ini di menu Profil setelah masuk pertama kali.</div></div>', foot: '<button class="btn sec" data-act="salin" data-t="' + esc(kode) + '">' + ico('copy', 16) + ' Salin kode</button><button class="btn" data-act="modalX">Selesai</button>' });
+  Ui.modal({ title: 'PIN Login Pengguna', body: '<p>Berikan PIN 6 digit ini kepada <b>' + esc(nama) + '</b> (' + esc(email) + '). PIN <b>hanya tampil sekali</b> dan tidak bisa dilihat lagi.</p><div class="kode" id="kode-teks">' + esc(kode) + '</div><div class="callout">' + ico('alert', 18) + '<div>Sarankan pengguna mengganti PIN ini di menu Profil setelah masuk pertama kali.</div></div>', foot: '<button class="btn sec" data-act="salin" data-t="' + esc(kode) + '">' + ico('copy', 16) + ' Salin PIN</button><button class="btn" data-act="modalX">Selesai</button>' });
 };
 Acts.salin = function (el) { try { navigator.clipboard.writeText(el.dataset.t); Ui.toast('Tersalin.', 'ok'); } catch (e) { var r = document.createRange(); r.selectNodeContents(document.getElementById('kode-teks')); getSelection().removeAllRanges(); getSelection().addRange(r); Ui.toast('Tekan Ctrl+C untuk menyalin.', 'warn'); } };
 Acts.userReset = async function (el) {
   var u = S.boot.users.find(function (x) { return x.id === el.dataset.id; });
-  if (!await Ui.konfirmasi('Buat kode akses baru untuk ' + u.nama + '? Kode lama tidak berlaku lagi dan semua perangkatnya dikeluarkan.', 'Buat kode baru')) return;
+  if (!await Ui.konfirmasi('Buat PIN 6 digit baru untuk ' + u.nama + '? PIN lama tidak berlaku lagi dan semua perangkatnya dikeluarkan.', 'Buat PIN baru')) return;
   var r = await K.aksi('user.resetKode', { id: u.id }, { toast: false }); if (r) Pages.tampilKode(u.nama, u.email, r.data.kode);
 };
 Acts.userStatus = async function (el) {
@@ -63,7 +63,7 @@ Acts.userStatus = async function (el) {
 var CSV_TEMPLATE = 'nama,email,peran,jenjang,no_wa,ortu_email\nAisyah Putri,aisyah@contoh.id,peserta,SD,081234567890,ibu.aisyah@contoh.id\nBudi Santoso,budi@contoh.id,pengajar,,081298765432,\n';
 Acts.impForm = function () {
   V.imp = { rows: [] };
-  Ui.modal({ title: 'Impor Pengguna dari CSV', size: 'lg', body: '<p class="ink2">Unggah file CSV berisi kolom: <b>nama, email, peran, jenjang, no_wa, ortu_email</b>. Peran: peserta / pengajar / ortu / admin. Kode akses dibuat otomatis per pengguna.</p><div class="row wrap gap8"><button class="btn soft sm" data-act="impTemplate">' + ico('download', 14) + ' Unduh templat CSV</button></div><input type="file" id="imp-file" accept=".csv,text/csv" hidden data-ch="impFile"><button type="button" class="dz" data-act="impPilih" data-for="imp-file">' + ico('upload', 26) + '<div class="b" id="imp-nama" style="margin-top:6px">Klik untuk memilih file CSV</div></button><div id="imp-prev"></div>', foot: '<button class="btn sec" data-act="modalX">Tutup</button><button class="btn" id="imp-go" data-act="impMulai" disabled>Mulai impor</button>' });
+  Ui.modal({ title: 'Impor Pengguna dari CSV', size: 'lg', body: '<p class="ink2">Unggah file CSV berisi kolom: <b>nama, email, peran, jenjang, no_wa, ortu_email</b>. Peran: peserta / pengajar / ortu / admin. PIN 6 digit dibuat otomatis per pengguna.</p><div class="row wrap gap8"><button class="btn soft sm" data-act="impTemplate">' + ico('download', 14) + ' Unduh templat CSV</button></div><input type="file" id="imp-file" accept=".csv,text/csv" hidden data-ch="impFile"><button type="button" class="dz" data-act="impPilih" data-for="imp-file">' + ico('upload', 26) + '<div class="b" id="imp-nama" style="margin-top:6px">Klik untuk memilih file CSV</div></button><div id="imp-prev"></div>', foot: '<button class="btn sec" data-act="modalX">Tutup</button><button class="btn" id="imp-go" data-act="impMulai" disabled>Mulai impor</button>' });
 };
 Acts.impTemplate = function () { Ui.unduhBlob('templat-pengguna.csv', new Blob(['\ufeff' + CSV_TEMPLATE], { type: 'text/csv;charset=utf-8' })); };
 Acts.impPilih = function () { document.getElementById('imp-file').click(); };
@@ -87,10 +87,10 @@ Acts.impMulai = async function (el) {
     document.getElementById('imp-nama').textContent = 'Memproses ' + Math.min(i + CH, rows.length) + ' / ' + rows.length + '...';
   }
   V.imp.hasil = hasil; Sync.soon(500); Sync.check(true);
-  document.getElementById('imp-prev').innerHTML = '<div class="callout ' + (hasil.length ? 'info' : '') + ' mt16">' + ico('circleCheck', 18) + '<div><b>' + hasil.length + ' pengguna ditambahkan</b>' + (lewat.length ? ', ' + lewat.length + ' dilewati.' : '.') + ' Kode akses hanya tampil sekali, unduh daftarnya sekarang.</div></div>' + (hasil.length ? '<button class="btn mt16" data-act="impKode">' + ico('download', 16) + ' Unduh daftar kode akses (CSV)</button>' : '') + (lewat.length ? '<div class="tw mt16"><table class="tbl"><thead><tr><th>Baris</th><th>Email</th><th>Alasan dilewati</th></tr></thead><tbody>' + lewat.slice(0, 30).map(function (x) { return '<tr><td>' + x.baris + '</td><td>' + esc(x.email) + '</td><td>' + esc(x.alasan) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '');
+  document.getElementById('imp-prev').innerHTML = '<div class="callout ' + (hasil.length ? 'info' : '') + ' mt16">' + ico('circleCheck', 18) + '<div><b>' + hasil.length + ' pengguna ditambahkan</b>' + (lewat.length ? ', ' + lewat.length + ' dilewati.' : '.') + ' PIN hanya tampil sekali, unduh daftarnya sekarang.</div></div>' + (hasil.length ? '<button class="btn mt16" data-act="impKode">' + ico('download', 16) + ' Unduh daftar PIN (CSV)</button>' : '') + (lewat.length ? '<div class="tw mt16"><table class="tbl"><thead><tr><th>Baris</th><th>Email</th><th>Alasan dilewati</th></tr></thead><tbody>' + lewat.slice(0, 30).map(function (x) { return '<tr><td>' + x.baris + '</td><td>' + esc(x.email) + '</td><td>' + esc(x.alasan) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '');
   Ui.sibuk(el, false); el.hidden = true; document.getElementById('imp-nama').textContent = 'Selesai';
 };
-Acts.impKode = function () { Ui.unduhBlob('kode-akses-pengguna.csv', new Blob([Ui.toCsv(['nama', 'email', 'peran', 'kode_akses'], V.imp.hasil.map(function (h) { return [h.nama, h.email, h.role, h.kode]; }))], { type: 'text/csv;charset=utf-8' })); };
+Acts.impKode = function () { Ui.unduhBlob('pin-pengguna.csv', new Blob([Ui.toCsv(['nama', 'email', 'peran', 'pin'], V.imp.hasil.map(function (h) { return [h.nama, h.email, h.role, h.kode]; }))], { type: 'text/csv;charset=utf-8' })); };
 
 /* =================== PENGATURAN =================== */
 Pages.pengaturan = function () {
@@ -99,15 +99,7 @@ Pages.pengaturan = function () {
     '<div class="g g2"><section class="card"><div class="chead"><span class="ibox">' + ico('settings') + '</span><h2 class="grow">Umum</h2></div><div class="col"><div class="fld"><label>Nama aplikasi</label><input class="inp" id="st-nama" value="' + esc(a.NAMA_APP) + '" maxlength="60"></div><div class="fld"><label>Nama lembaga / program</label><input class="inp" id="st-inst" value="' + esc(a.INSTANSI || '') + '" maxlength="80"></div><div class="fld"><label>Peserta dianggap pasif setelah (hari)</label><input type="number" min="1" max="90" class="inp" id="st-hari" value="' + esc(a.HARI_PASIF) + '"></div></div></section>' +
     '<section class="card"><div class="chead"><span class="ibox amb">' + ico('upload') + '</span><h2 class="grow">Aturan File Tugas</h2></div><div class="col"><div class="fld"><label>Batas ukuran bawaan (MB, maks 10)</label><input type="number" min="1" max="10" class="inp" id="st-mb" value="' + esc(a.MAKS_MB_BAWAAN) + '"><span class="hint">Batas 10 MB berasal dari ketentuan Apps Script. File lebih besar dikumpulkan lewat tautan Drive.</span></div><div class="fld"><label>Format bawaan (pisahkan koma)</label><input class="inp" id="st-fmt" value="' + esc(a.FORMAT_BAWAAN) + '"></div></div></section></div>' +
     '<div class="row mt24"><button class="btn" data-act="setSimpan">' + ico('check', 16) + ' Simpan pengaturan</button></div>' +
-    Pages.jenjangCard() + Pages.demoCard() + '<section class="card mt24"><div class="chead"><span class="ibox">' + ico('info') + '</span><h2 class="grow">Informasi Sistem</h2></div><div class="g g3 sm"><div><div class="mute">Versi data</div><div class="b trunc">' + esc(String(S.boot.versi || '-').slice(-8)) + '</div></div><div><div class="mute">Sinkronisasi</div><div class="b">Otomatis tiap ' + (CFG.POLL_DETIK || 45) + ' detik</div></div><div><div class="mute">Notifikasi WA & Email</div><div class="b">Aktif (v1.2.0)</div></div></div></section>';
-};
-Pages.demoCard = function () {
-  var b = S.boot, ada = (b.users || []).some(function (u) { return /@contoh\.id$/.test(u.email); }) || (b.kelas || []).some(function (k) { return /^\[CONTOH\]/.test(k.deskripsi || ''); });
-  return '<section class="card mt24"><div class="chead"><span class="ibox ' + (ada ? 'ok' : 'amb') + '">' + ico('database') + '</span><div class="grow"><h2>Data Uji Coba (Dummy)</h2><div class="sm mute">Isi data contoh (pengajar, peserta SD/SMA/Umum, orang tua, 3 kelas, pertemuan, tugas, penilaian, dan log notifikasi) untuk menguji seluruh fungsi LMS.</div></div>' + Ui.badge(ada ? 'Terpasang' : 'Belum diisi', ada ? 'ok' : 'gray') + '</div>' +
-    '<div class="row wrap" style="gap:10px">' +
-      '<button class="btn" data-act="demoIsi"' + (ada ? ' disabled' : '') + '>' + ico('plus', 16) + ' Isi Data Dummy</button>' +
-      '<button class="btn sec" data-act="demoHapus"' + (ada ? '' : ' disabled') + '>' + ico('trash', 16) + ' Hapus Data Dummy</button>' +
-    '</div><p class="hint mt8">Semua data dummy menggunakan domain <b>@contoh.id</b> dan dapat dihapus bersih kapan saja tanpa mengganggu data asli Anda.</p></section>';
+    Pages.jenjangCard() + '<section class="card mt24"><div class="chead"><span class="ibox">' + ico('info') + '</span><h2 class="grow">Informasi Sistem</h2></div><div class="g g3 sm"><div><div class="mute">Versi data</div><div class="b trunc">' + esc(String(S.boot.versi || '-').slice(-8)) + '</div></div><div><div class="mute">Sinkronisasi</div><div class="b">Otomatis tiap ' + (CFG.POLL_DETIK || 45) + ' detik</div></div><div><div class="mute">Notifikasi WA & Email</div><div class="b">Aktif (v1.2.0)</div></div></div></section>';
 };
 var MODE_J = { sd: 'SD · ramah anak', standar: 'SMP/SMA · dinamis', dewasa: 'Mahasiswa/Umum · ringkas' };
 Pages.jenjangCard = function () {
@@ -140,33 +132,6 @@ Acts.setSimpan = async function (el) {
   var r = await K.aksi('setting.simpan', { nilai: nilai }, { btn: el }); if (!r) return;
   Object.assign(S.boot.app, r.data); document.title = r.data.NAMA_APP; K.save(); Ui.render(); App.shell();
 };
-Acts.demoIsi = async function (el) {
-  if (!await Ui.konfirmasi('Buat data dummy lengkap (9 akun contoh, 3 kelas, pertemuan, tugas, penilaian, dan log notifikasi) untuk pengujian?', 'Isi Data Dummy')) return;
-  var r = await K.aksi('sistem.seedDemo', {}, { btn: el }); if (!r) return;
-  await Sync.check(true);
-  var d = r.data || {}, akun = d.akun || [];
-  V.demoAkun = akun;
-  if (akun.length) {
-    Ui.modal({
-      title: 'Data Dummy Berhasil Dibuat',
-      lg: true,
-      body: '<div class="callout info">' + ico('circleCheck', 18) + '<div>Data contoh sudah terisi (' + akun.length + ' akun, ' + (d.ringkasan ? d.ringkasan.kelas + ' kelas, ' + d.ringkasan.pertemuan + ' pertemuan, ' + d.ringkasan.pengumpulan + ' pengumpulan' : '') + '). Catat atau unduh kode akses berikut untuk menguji masuk sebagai peran lain:</div></div>' +
-        '<div class="tw mt8"><table class="tbl"><thead><tr><th>Nama</th><th>Peran</th><th>Email</th><th>Kode Akses</th></tr></thead><tbody>' +
-        akun.map(function (a) { return '<tr><td class="b">' + esc(a.nama) + '</td><td>' + Ui.badge(Ui.ROLE_L[a.role] || a.role, 'pri') + '</td><td>' + esc(a.email) + '</td><td><code>' + esc(a.kode) + '</code></td></tr>'; }).join('') +
-        '</tbody></table></div>',
-      foot: '<button class="btn sec" data-act="demoCsv">' + ico('download', 16) + ' Unduh CSV Akun</button><button class="btn" data-act="modalX">Selesai</button>'
-    });
-  }
-};
-Acts.demoCsv = function () {
-  var akun = V.demoAkun || []; if (!akun.length) return;
-  Ui.unduhBlob('akun-dummy-lms.csv', new Blob([Ui.toCsv(['nama', 'peran', 'email', 'kode_akses'], akun.map(function (a) { return [a.nama, a.role, a.email, a.kode]; }))], { type: 'text/csv;charset=utf-8' }));
-};
-Acts.demoHapus = async function (el) {
-  if (!await Ui.konfirmasi('Hapus semua data dummy (@contoh.id dan kelas [CONTOH])? Data asli Anda tidak akan terhapus.', 'Hapus Data Dummy', true)) return;
-  var r = await K.aksi('sistem.hapusDemo', {}, { btn: el }); if (!r) return;
-  await Sync.check(true);
-};
 
 /* =================== PROFIL =================== */
 Pages.profil = function () {
@@ -174,7 +139,7 @@ Pages.profil = function () {
   var info = '<section class="card"><div class="row" style="margin-bottom:16px">' + Ui.avatar(u.nama, 'l') + '<div><h2>' + esc(u.nama) + '</h2><span class="pill">' + esc(Ui.ROLE_L[u.role]) + '</span></div></div>' +
     (dar ? '' : '<div class="col" style="gap:12px"><div class="fld"><label>Nama lengkap</label><input class="inp" id="pf-nama" maxlength="80" value="' + esc(u.nama) + '" autocomplete="name"></div><div class="fld"><label>Nomor WhatsApp</label><input class="inp" id="pf-wa" inputmode="tel" value="' + esc(u.no_wa || '') + '" placeholder="08xxxxxxxxxx" autocomplete="tel"><span class="hint">10-15 digit. Dipakai untuk pengingat belajar lewat WhatsApp.</span></div><button class="btn" data-act="profilSimpan" style="align-self:flex-start">' + ico('check', 16) + ' Simpan profil</button></div>') +
     (dar ? '' : '<div class="row sp" style="margin-top:16px;gap:12px"><div><div class="b">Terima pengingat & info belajar</div><div class="sm mute">Lewat WhatsApp/Email. Pesan penting seperti nilai tetap dikirim.</div></div>' + NT.sw(u.opt_out !== 'YA', 'profilOpt', '', 'Terima pengingat dan info belajar') + '</div>') + '<div class="col sm" style="gap:10px;margin-top:16px"><div class="row sp"><span class="mute">Email</span><b>' + esc(u.email) + '</b></div>' + (u.role !== 'admin' ? '<div class="row sp"><span class="mute">Jenjang</span><b>' + esc(jn) + '</b></div>' : '') + '</div><div class="row wrap mt24" style="gap:10px"><button class="btn sec" data-act="logout">' + ico('logout', 16) + ' Keluar</button><button class="btn gh" data-act="keluarSemua">Keluar dari semua perangkat</button></div></section>';
-  var kode = dar ? '<section class="card"><div class="callout">' + ico('alert', 18) + '<div>Anda masuk dengan akses darurat. Buat akun admin biasa di menu Pengguna, lalu gunakan akun itu.</div></div></section>' : '<section class="card"><div class="chead"><span class="ibox">' + ico('key') + '</span><h2 class="grow">Ganti Kode Akses</h2></div><div class="col"><div class="fld"><label>Kode akses saat ini</label>' + Ui.pw('pw-lama', '', 'current-password') + '</div><div class="fld"><label>Kode akses baru</label>' + Ui.pw('pw-baru', '', 'new-password') + '<span class="hint">Minimal 8 karakter, memuat huruf dan angka. Perangkat lain akan otomatis keluar.</span></div><div class="fld"><label>Ulangi kode baru</label>' + Ui.pw('pw-ulang', '', 'new-password') + '</div><button class="btn" data-act="gantiKode">Simpan kode baru</button></div></section>';
+  var kode = dar ? '<section class="card"><div class="callout">' + ico('alert', 18) + '<div>Anda masuk dengan akses darurat. Buat akun admin biasa di menu Pengguna, lalu gunakan akun itu.</div></div></section>' : '<section class="card"><div class="chead"><span class="ibox">' + ico('key') + '</span><h2 class="grow">Ganti PIN</h2></div><div class="col"><div class="fld"><label>PIN saat ini</label>' + Ui.pin('pw-lama', 'Masukkan PIN saat ini', 'current-password', 16) + '</div><div class="fld"><label>PIN baru (6 digit)</label>' + Ui.pin('pw-baru', '6 digit angka', 'new-password', 6) + '<span class="hint">Masukkan 6 digit angka. Perangkat lain akan otomatis keluar.</span></div><div class="fld"><label>Ulangi PIN baru</label>' + Ui.pin('pw-ulang', 'Ulangi 6 digit PIN baru', 'new-password', 6) + '</div><button class="btn" data-act="gantiKode">Simpan PIN baru</button></div></section>';
   return P.head('Profil', 'Kelola akun dan keamanan Anda.') + '<div class="g g2">' + info + kode + '</div>';
 };
 Acts.profilSimpan = async function (el) {
@@ -189,10 +154,10 @@ Acts.profilOpt = function () {
   K.aksi('auth.ubahProfil', { nama: u.nama, no_wa: u.no_wa || '', opt_out: baru === 'YA' }, { opt: function () { u.opt_out = baru; }, undo: function () { u.opt_out = lama; }, toast: false, ok: function () { Ui.toast(baru === 'YA' ? 'Anda tidak lagi menerima pengingat. Pesan penting tetap dikirim.' : 'Pengingat diaktifkan kembali.', 'ok'); } });
 };
 Acts.gantiKode = async function (el) {
-  var lama = F('pw-lama'), baru = F('pw-baru'), ulang = F('pw-ulang');
-  if (!lama) return Ui.toast('Isi kode akses saat ini.', 'err');
-  if (baru.length < 8 || !/[A-Za-z]/.test(baru) || !/\d/.test(baru)) return Ui.toast('Kode baru minimal 8 karakter dan memuat huruf serta angka.', 'err');
-  if (baru !== ulang) return Ui.toast('Pengulangan kode baru tidak sama.', 'err');
+  var lama = F('pw-lama').trim(), baru = F('pw-baru').trim(), ulang = F('pw-ulang').trim();
+  if (!lama) return Ui.toast('Isi PIN saat ini.', 'err');
+  if (!/^\d{6}$/.test(baru)) return Ui.toast('PIN baru harus terdiri dari 6 digit angka.', 'err');
+  if (baru !== ulang) return Ui.toast('Pengulangan PIN baru tidak sama.', 'err');
   var r = await K.aksi('auth.gantiKode', { lama: lama, baru: baru }, { btn: el, ok: function (d) { if (d && d.token) { Api.token = d.token; } } });
   if (r) ['pw-lama', 'pw-baru', 'pw-ulang'].forEach(function (i) { document.getElementById(i).value = ''; });
 };

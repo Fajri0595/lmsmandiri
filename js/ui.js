@@ -238,9 +238,12 @@
     else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  /** Kolom kata sandi dengan tombol lihat/sembunyikan. */
+  /** Kolom kata sandi/PIN dengan tombol lihat/sembunyikan. */
   function pw(id, ph, ac) {
-    return '<div class="iw pw"><span>' + ico('key', 18) + '</span><input class="inp" id="' + id + '" type="password" autocomplete="' + (ac || 'off') + '" placeholder="' + esc(ph || '') + '"><button type="button" class="eye" data-act="togPw" aria-label="Tampilkan kode akses" aria-pressed="false">' + ico('eye', 18) + '</button></div>';
+    return '<div class="iw pw"><span>' + ico('key', 18) + '</span><input class="inp" id="' + id + '" type="password" autocomplete="' + (ac || 'off') + '" placeholder="' + esc(ph || '') + '"><button type="button" class="eye" data-act="togPw" aria-label="Tampilkan sandi" aria-pressed="false">' + ico('eye', 18) + '</button></div>';
+  }
+  function pin(id, ph, ac, maxLen) {
+    return '<div class="iw pw"><span>' + ico('key', 18) + '</span><input class="inp" id="' + id + '" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="' + (maxLen || 6) + '" autocomplete="' + (ac || 'off') + '" placeholder="' + esc(ph || '6 digit PIN') + '"><button type="button" class="eye" data-act="togPw" aria-label="Tampilkan PIN" aria-pressed="false">' + ico('eye', 18) + '</button></div>';
   }
   /* ---------- Urut kolom tabel ---------- */
   function th(label, tbl, key) {
@@ -258,6 +261,6 @@
 
   window.Ui = { esc: esc, Wkt: Wkt, avatar: avatar, badge: badge, progress: progress, empty: empty, skel: skel, opt: opt, ukuran: ukuran, jenisIkon: jenisIkon, ROLE_L: ROLE_L,
     areaChart: areaChart, barChart: barChart, donut: donut, ring: ring, toast: toast, modal: modal, closeModal: closeModal, isModalOpen: isModalOpen, konfirmasi: konfirmasi, sibuk: sibuk,
-    unduhBase64: unduhBase64, unduhBlob: unduhBlob, bacaFile: bacaFile, toCsv: toCsv, parseCsv: parseCsv, unduhExcel: unduhExcel, cetakPdf: cetakPdf, pager: pager, slice: slice, debounce: debounce, a11y: a11y, pw: pw, th: th, sortBy: sortBy };
+    unduhBase64: unduhBase64, unduhBlob: unduhBlob, bacaFile: bacaFile, toCsv: toCsv, parseCsv: parseCsv, unduhExcel: unduhExcel, cetakPdf: cetakPdf, pager: pager, slice: slice, debounce: debounce, a11y: a11y, pw: pw, pin: pin, th: th, sortBy: sortBy };
   window.esc = esc; window.Wkt = Wkt;
 })();

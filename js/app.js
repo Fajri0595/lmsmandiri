@@ -45,12 +45,12 @@
         '</aside>' +
         '<div class="login-main">' + App.themeBtnHtml('login-theme') + '<form class="login-card" id="lf" autocomplete="on" novalidate>' +
           '<div class="login-mhead"><span class="logo">' + ico('school', 20) + '</span><div><b class="login-appname-m">' + esc(nama) + '</b><div class="sm mute">Portal Pembelajaran</div></div></div>' +
-          '<div class="login-head"><h1 id="lf-title">Masuk ke Portal</h1><p class="mute" id="lf-sub">Gunakan email terdaftar dan kode akses Anda untuk melanjutkan.</p></div>' +
+          '<div class="login-head"><h1 id="lf-title">Masuk ke Portal</h1><p class="mute" id="lf-sub">Gunakan email terdaftar dan PIN 6 digit Anda untuk melanjutkan.</p></div>' +
           '<div class="login-switch" role="tablist" aria-label="Mode masuk">' +
             '<button type="button" class="ls-btn on" id="lf-tab-std" data-act="loginMode" data-mode="std" role="tab" aria-selected="true">Akun Pengguna</button>' +
             '<button type="button" class="ls-btn" id="lf-tab-dar" data-act="loginMode" data-mode="dar" role="tab" aria-selected="false">Akses Darurat</button>' +
           '</div>' +
-          '<div id="lf-std"><div class="fld"><label for="lf-email">Alamat Email</label><div class="iw"><span>' + ico('mail', 18) + '</span><input class="inp" id="lf-email" type="email" autocomplete="username" inputmode="email" placeholder="nama@lembaga.id"></div></div><div class="fld mt16"><label for="lf-kode">Kode Akses</label>' + Ui.pw('lf-kode', 'Masukkan kode akses dari admin', 'current-password') + '</div></div>' +
+          '<div id="lf-std"><div class="fld"><label for="lf-email">Alamat Email</label><div class="iw"><span>' + ico('mail', 18) + '</span><input class="inp" id="lf-email" type="email" autocomplete="username" inputmode="email" placeholder="nama@lembaga.id"></div></div><div class="fld mt16"><label for="lf-kode">PIN (6 digit)</label>' + Ui.pin('lf-kode', 'Masukkan 6 digit PIN', 'current-password', 16) + '</div></div>' +
           '<div id="lf-dar" hidden><div class="callout mb">' + ico('alert', 18) + '<div>Akses darurat hanya untuk pemulihan apabila akun admin utama tidak dapat masuk.</div></div><div class="fld"><label for="lf-du">Nama Pengguna Darurat</label><input class="inp" id="lf-du" autocomplete="off" placeholder="darurat"></div><div class="fld mt16"><label for="lf-dp">Kata Sandi Darurat</label>' + Ui.pw('lf-dp', 'Masukkan kata sandi darurat', 'off') + '</div></div>' +
           '<div class="ferr mt8" id="lf-err" role="alert">' + esc(pesan || '') + '</div>' +
           '<button class="btn blk lg mt16" id="lf-go" type="submit">Masuk ke Portal ' + ico('arrowR', 16) + '</button>' +
@@ -65,7 +65,7 @@
       var dar = !$('lf-dar').hidden, btn = $('lf-go'), err = $('lf-err'); err.textContent = '';
       var data, aksi;
       if (dar) { aksi = 'auth.darurat'; data = { username: $('lf-du').value.trim(), password: $('lf-dp').value }; if (!data.username || !data.password) { err.textContent = 'Isi nama pengguna dan kata sandi darurat.'; return; } }
-      else { aksi = 'auth.login'; data = { email: $('lf-email').value.trim(), kode: $('lf-kode').value.trim() }; if (!data.email || !data.kode) { err.textContent = 'Isi email dan kode akses.'; return; } }
+      else { var pVal = $('lf-kode').value.trim(); aksi = 'auth.login'; data = { email: $('lf-email').value.trim(), kode: pVal, pin: pVal }; if (!data.email || !pVal) { err.textContent = 'Isi email dan PIN.'; return; } }
       Ui.sibuk(btn, true, 'Memeriksa...');
       var r = await Api.call(aksi, data, { write: true });
       Ui.sibuk(btn, false);
@@ -246,7 +246,7 @@
     try { localStorage.setItem('lms_mini', mini ? '1' : '0'); } catch (e) { }
     setTimeout(function () { App.syncNavIndicator(false); }, 210);
   };
-  Acts.loginBantuan = function () { Ui.modal({ title: 'Butuh bantuan masuk?', body: '<p>Gunakan <b>email</b> yang didaftarkan admin dan <b>kode akses</b> yang diberikan kepada Anda.</p><ul style="padding-left:18px;color:var(--ink2)"><li>Lupa kode akses? Minta admin membuat kode baru.</li><li>Gagal 5 kali berturut-turut? Tunggu 15 menit lalu coba lagi.</li><li>Orang tua: gunakan akun yang dibuat admin untuk Anda.</li></ul>', foot: '<button class="btn" data-act="modalX">Mengerti</button>' }); };
+  Acts.loginBantuan = function () { Ui.modal({ title: 'Butuh bantuan masuk?', body: '<p>Gunakan <b>email</b> yang didaftarkan admin dan <b>PIN 6 digit</b> yang diberikan kepada Anda.</p><ul style="padding-left:18px;color:var(--ink2)"><li>Lupa PIN? Minta admin membuatkan PIN baru.</li><li>Anda dapat mengganti PIN sendiri di menu Profil setelah masuk.</li><li>Orang tua: gunakan akun yang dibuat admin untuk Anda.</li></ul>', foot: '<button class="btn" data-act="modalX">Mengerti</button>' }); };
   function setLoginMode(isDar) {
     var d = $('lf-dar'), s = $('lf-std'), tStd = $('lf-tab-std'), tDar = $('lf-tab-dar'), ttl = $('lf-title'), sub = $('lf-sub'), lnk = $('lf-dar-link');
     if (!d || !s) return;
@@ -254,7 +254,7 @@
     if (tStd) { tStd.classList.toggle('on', !isDar); tStd.setAttribute('aria-selected', !isDar ? 'true' : 'false'); }
     if (tDar) { tDar.classList.toggle('on', isDar); tDar.setAttribute('aria-selected', isDar ? 'true' : 'false'); }
     if (ttl) ttl.textContent = isDar ? 'Akses Darurat Admin' : 'Masuk ke Portal';
-    if (sub) sub.textContent = isDar ? 'Gunakan kredensial pemulihan dari setup server.' : 'Gunakan email terdaftar dan kode akses Anda untuk melanjutkan.';
+    if (sub) sub.textContent = isDar ? 'Gunakan kredensial pemulihan dari setup server.' : 'Gunakan email terdaftar dan PIN 6 digit Anda untuk melanjutkan.';
     if (lnk) lnk.textContent = isDar ? 'Kembali ke login akun' : 'Pemulihan darurat';
     setTimeout(function () { var f = $(isDar ? 'lf-du' : 'lf-email'); if (f) f.focus(); }, 40);
   }
@@ -282,7 +282,7 @@
   Acts.togPw = function (el) {
     var inp = el.parentNode.querySelector('input'), tampil = inp.type === 'password';
     inp.type = tampil ? 'text' : 'password'; el.innerHTML = ico(tampil ? 'eyeOff' : 'eye', 18);
-    el.setAttribute('aria-label', tampil ? 'Sembunyikan kode akses' : 'Tampilkan kode akses'); el.setAttribute('aria-pressed', tampil ? 'true' : 'false');
+    el.setAttribute('aria-label', tampil ? 'Sembunyikan PIN' : 'Tampilkan PIN'); el.setAttribute('aria-pressed', tampil ? 'true' : 'false');
   };
   Acts.skipKonten = function (el, e) { if (e) e.preventDefault(); var v = $('view'); v.focus(); };
   Acts.sortTbl = function (el) {
