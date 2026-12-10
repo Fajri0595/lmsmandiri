@@ -24,11 +24,12 @@ Pages.dashboard = function () {
   if (S.me.role === 'peserta') return Pages.dashPeserta();
   if (S.me.role === 'ortu') return Pages.dashOrtu();
   var b = S.boot, st = b.stats, adm = S.me.role === 'admin', X = K.ix(b);
+  var head = P.head('Dashboard', adm ? 'Ringkasan aktivitas belajar, kelas, dan notifikasi lembaga.' : 'Ringkasan kelas, antrean penilaian, dan keaktifan peserta.');
   var kartu = '<div class="g g4 m2 mb">' +
     P.stat('school', 'Kelas', st.kelas.total, ['Aktif', st.kelas.aktif], ['Akan datang', st.kelas.akan_datang]) +
     P.stat('video', 'Pertemuan', st.pertemuan.total, ['Terbit', st.pertemuan.terbit], ['Terjadwal', st.pertemuan.terjadwal]) +
     P.stat('users', 'Peserta', st.peserta.total, ['Aktif', st.peserta.aktif], ['Baru (30 hari)', st.peserta.baru]) +
-    (adm ? (NT.muatRingkas(), NT.ringkas && (NT.ringkas.waAktif || NT.ringkas.emailAktif) ? P.stat('bell', 'Notifikasi (7 hari)', NT.ringkas.terkirim, ['Terkirim', NT.ringkas.terkirim], ['Gagal', NT.ringkas.gagal, NT.ringkas.gagal ? 'bad' : '']) : P.stat('bell', 'Notifikasi', '—', ['Belum aktif', 'atur di menu Notifikasi'])) : P.stat('clipboard', 'Menunggu nilai', b.antreanNilai.length, ['Peserta pasif', b.pasif.length])) + '</div>';
+    (adm ? (NT.muatRingkas(), NT.ringkas && (NT.ringkas.waAktif || NT.ringkas.emailAktif) ? P.stat('bell', 'Notifikasi (7 hari)', NT.ringkas.terkirim, ['Terkirim', NT.ringkas.terkirim], ['Gagal', NT.ringkas.gagal, NT.ringkas.gagal ? 'bad' : '']) : P.stat('bell', 'Notifikasi', '-', ['Belum aktif', 'atur di menu Notifikasi'])) : P.stat('clipboard', 'Menunggu nilai', b.antreanNilai.length, ['Peserta pasif', b.pasif.length])) + '</div>';
 
   V.dash = V.dash || { per: 'tahun', sel: 6 };
   var ak = b.aktivitas, per = V.dash.per, lb, sa, sb2, nA, nB;
@@ -63,9 +64,8 @@ Pages.dashboard = function () {
 
   var pas = b.pasif.length ? b.pasif.slice(0, 5).map(function (p) { return '<div class="lrow">' + Ui.avatar(p.nama, 's') + '<div class="grow"><div class="t trunc">' + esc(p.nama) + '</div><div class="s">' + (p.terakhir ? 'Terakhir aktif ' + esc(Wkt.rel(p.terakhir)) : 'Belum pernah aktif') + '</div></div><span class="badge b-amb hide-m">' + (p.hari > 999 ? 'Belum mulai' : p.hari + ' hari') + '</span><button class="btn soft sm" data-act="ingatkan" data-id="' + esc(p.peserta_id) + '" aria-label="Ingatkan ' + esc(p.nama) + '">' + ico('bell', 14) + ' Ingatkan</button></div>'; }).join('') : Ui.empty('circleCheck', 'Tidak ada peserta pasif.');
   var cPas = '<section class="card"><div class="chead"><span class="ibox amb">' + ico('alert') + '</span><h2 class="grow">Peserta Pasif</h2>' + (b.pasif.length > 1 ? '<button class="btn gh sm" data-act="ingatkan" data-ids="' + b.pasif.map(function (p) { return esc(p.peserta_id); }).join(',') + '">Ingatkan semua</button>' : '') + '<a class="btn gh sm" href="#/laporan">Laporan</a></div>' + pas + '</section>';
-  var cNot = '<section class="card"><div class="chead"><span class="ibox">' + ico('bell') + '</span><h2 class="grow">Performa Notifikasi</h2><span class="badge b-amb">Tahap 2</span></div><div class="callout info">' + ico('info', 18) + '<div>Notifikasi otomatis lewat WhatsApp dan Email CRM akan tersedia di tahap berikutnya. Data peserta dan status belajar sudah siap dipakai sebagai pemicunya.</div></div></section>';
 
-  return kartu + '<div class="g g21 mb">' + area + bar + '</div><div class="g g2 mb">' + cAntre + cTop + '</div><div class="g g3 mb">' + c10 + cDon + cPas + '</div>' + (adm ? '<div class="mb">' + Pages.kartuNotif() + '</div>' : '');
+  return head + kartu + '<div class="g g21 mb">' + area + bar + '</div><div class="g g2 mb">' + cAntre + cTop + '</div><div class="g g3 mb">' + c10 + cDon + cPas + '</div>' + (adm ? '<div class="mb">' + Pages.kartuNotif() + '</div>' : '');
 };
 
 /* ============ DASHBOARD PESERTA ============ */
@@ -74,7 +74,7 @@ Pages.dashPeserta = function () {
   if (!d.kelas.length) return P.head(sd ? 'Halo, ' + nama + '! 👋' : 'Selamat datang, ' + nama) + P.pesanKosong('Kamu belum terdaftar di kelas mana pun. Hubungi pengajar atau admin untuk bergabung.');
   var kid = V.dashKelas && X.kelas[V.dashKelas] ? V.dashKelas : (d.kelas.find(function (k) { return K.progKelas(d, k.id).next; }) || d.kelas[0]).id; V.dashKelas = kid;
   var k = X.kelas[kid], pk = K.progKelas(d, kid), nx = pk.next;
-  var pilih = d.kelas.length > 1 ? '<select class="sel sm" data-ch="dashKelas" style="background-color:#fff;color:#131b2e">' + Ui.opt(d.kelas, 'id', 'nama', kid) + '</select>' : '';
+  var pilih = d.kelas.length > 1 ? '<select class="sel sm" data-ch="dashKelas" aria-label="Pilih kelas" style="background-color:#fff;color:var(--ink)">' + Ui.opt(d.kelas, 'id', 'nama', kid) + '</select>' : '';
   var mode = K.mode(), std = mode === 'standar', dew = mode === 'dewasa';
   var sapa = sd ? 'Halo, ' + esc(nama) + '! 👋' : std ? 'Hai, ' + esc(nama) + '! Semangat belajar 💪' : 'Selamat datang kembali, ' + esc(nama);
   var sub = sd ? 'Kamu sudah menyelesaikan <b>' + pk.selesai + ' dari ' + pk.total + '</b> pertemuan. Ayo lanjut belajar!' : std ? 'Kamu sudah menyelesaikan <b>' + pk.selesai + ' dari ' + pk.total + '</b> pertemuan. Terus jaga ritme belajarmu!' : 'Anda telah menyelesaikan <b>' + pk.selesai + ' dari ' + pk.total + '</b> pertemuan. Pertahankan ritme belajar Anda.';
@@ -88,10 +88,10 @@ Pages.dashPeserta = function () {
   }
   var hero = '<div class="hero mb"><div><div class="row gap8 wrap" style="margin-bottom:10px"><span class="chipw">' + esc(k.nama) + '</span>' + pilih + '</div><h1 style="font-size:28px;line-height:36px">' + sapa + '</h1><p style="opacity:.9;margin:8px 0 16px">' + sub + '</p><div class="row sp sm" style="margin-bottom:6px"><span>Kemajuan belajar</span><b>' + pk.pct + '%</b></div><div class="bar"><i style="width:' + pk.pct + '%"></i></div></div>' + kananHero + '</div>';
 
-  var peta = '<section class="card mb"><div class="row sp wrap mb"><div><div class="kicker">' + esc(k.nama) + '</div><h2>' + (sd ? 'Peta Belajarku' : 'Peta Jalur Belajar') + '</h2></div><div class="leg"><span><i style="background:#16a34a"></i>Selesai</span><span><i style="background:#2563eb"></i>Sedang berjalan</span><span><i style="background:#c9d4ff"></i>Terkunci</span></div></div>' + Pages.petaJalur(d, pk) + '</section>';
+  var peta = '<section class="card mb"><div class="row sp wrap mb"><div><div class="kicker">' + esc(k.nama) + '</div><h2>' + (sd ? 'Peta Belajarku' : 'Peta Jalur Belajar') + '</h2></div><div class="leg"><span><i style="background:#16a34a"></i>Selesai</span><span><i style="background:var(--pri)"></i>Sedang berjalan</span><span><i style="background:var(--pri-l)"></i>Terkunci</span></div></div>' + Pages.petaJalur(d, pk) + '</section>';
 
   var dl = K.tenggat(d).slice(0, 4), cDl = '<section class="card"><div class="chead"><span class="ibox amb">' + ico('calendar') + '</span><h2 class="grow">' + (sd ? 'Tugas yang Harus Dikerjakan' : 'Tenggat Terdekat') + '</h2></div>' +
-    (dl.length ? dl.map(function (x) { var l = P.dayLabel(x.sisa, x.t.tenggat); return '<div class="lrow" style="' + (x.sisa < 2 ? 'background:#fff4e5' : '') + '"><span class="badge ' + l[1] + '">' + esc(l[0]) + '</span><div class="grow"><div class="t trunc">' + esc(x.t.judul) + '</div><div class="s trunc">Pertemuan ' + x.p.urutan + ' · ' + esc(Wkt.fmt(x.t.tenggat)) + '</div></div><a class="btn soft sm" href="#/ruang/' + esc(x.p.id) + '">' + (S.me.role === 'peserta' ? 'Kerjakan' : 'Lihat') + '</a></div>'; }).join('') : Ui.empty('circleCheck', sd ? 'Tidak ada tugas. Hore! 🎉' : 'Tidak ada tenggat yang menunggu.')) + '</section>';
+    (dl.length ? dl.map(function (x) { var l = P.dayLabel(x.sisa, x.t.tenggat); return '<div class="lrow" style="' + (x.sisa < 2 ? 'background:var(--warn-bg)' : '') + '"><span class="badge ' + l[1] + '">' + esc(l[0]) + '</span><div class="grow"><div class="t trunc">' + esc(x.t.judul) + '</div><div class="s trunc">Pertemuan ' + x.p.urutan + ' · ' + esc(Wkt.fmt(x.t.tenggat)) + '</div></div><a class="btn soft sm" href="#/ruang/' + esc(x.p.id) + '">' + (S.me.role === 'peserta' ? 'Kerjakan' : 'Lihat') + '</a></div>'; }).join('') : Ui.empty('circleCheck', sd ? 'Tidak ada tugas. Hore! 🎉' : 'Tidak ada tenggat yang menunggu.')) + '</section>';
   return hero + peta + (std ? Pages.pencapaian(d) : '') + '<div class="g g2 mb">' + cDl + Pages.kartuNilai(d) + '</div>';
 };
 

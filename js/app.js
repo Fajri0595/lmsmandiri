@@ -116,7 +116,7 @@
       else if (name === 'ruang') { judul = 'Ruang Pertemuan'; sub = K.namaApp(); }
       else { judul = m ? m[2] : K.namaApp(); sub = K.namaApp(); }
       var n = App.notif().length;
-      $('top').innerHTML = '<button class="iconbtn menu-btn" data-act="bukaSide" aria-label="Buka menu">' + ico('menu') + '</button><div class="grow"><h2>' + esc(judul) + '</h2><div class="hello">' + esc(sub) + '</div></div><button class="iconbtn" data-act="cari" aria-label="Cari">' + ico('search') + '</button><button class="iconbtn" data-act="bell" aria-label="Pemberitahuan">' + ico('bell') + (n ? '<span class="dot"></span>' : '') + '</button><button class="iconbtn hide-m" data-act="bantuan" aria-label="Bantuan">' + ico('help') + '</button><a href="#/profil" aria-label="Profil">' + Ui.avatar(S.me.nama, 's') + '</a>';
+      $('top').innerHTML = '<button class="iconbtn menu-btn" data-act="bukaSide" aria-label="Buka menu">' + ico('menu') + '</button><div class="grow"><div class="top-title">' + esc(judul) + '</div><div class="hello">' + esc(sub) + '</div></div><button class="iconbtn" data-act="cari" aria-label="Cari">' + ico('search') + '</button><button class="iconbtn" data-act="bell" aria-label="Pemberitahuan">' + ico('bell') + (n ? '<span class="dot"></span>' : '') + '</button><button class="iconbtn hide-m" data-act="bantuan" aria-label="Bantuan">' + ico('help') + '</button><a href="#/profil" aria-label="Profil">' + Ui.avatar(S.me.nama, 's') + '</a>';
     },
     notif: function () {
       var out = [], b = S.boot; if (!b) return out;
@@ -149,7 +149,7 @@
     view.innerHTML = html; lastRoute = location.hash;
     Object.keys(draft).forEach(function (id) { var e = document.getElementById(id); if (e && e.defaultValue === draft[id].dv) e.value = draft[id].v; });
     App.topbar(p);
-    document.querySelectorAll('[data-nav]').forEach(function (a) { var k = a.dataset.nav, on = k === name || (name === 'ruang' && k === 'kelas') || (k === 'dashboard' && name === 'dashboard'); a.classList.toggle('on', on); });
+    document.querySelectorAll('[data-nav]').forEach(function (a) { var k = a.dataset.nav, on = k === name || (name === 'ruang' && k === 'kelas') || (k === 'dashboard' && name === 'dashboard'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     $('side').classList.remove('open'); $('scrim').classList.remove('on');
     window.scrollTo(0, same ? y : 0);
   };
@@ -246,7 +246,7 @@
   // seret-lepas file ke area unggah
   document.addEventListener('dragover', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (z) { e.preventDefault(); z.classList.add('over'); } });
   document.addEventListener('dragleave', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (z) z.classList.remove('over'); });
-  document.addEventListener('drop', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (!z || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); var inp = z.querySelector('input[type=file]'); if (inp) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } });
+  document.addEventListener('drop', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (!z || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); z.classList.remove('over'); var inp = (z.dataset.for && $(z.dataset.for)) || z.querySelector('input[type=file]'); if (inp) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.me) Sync.check(); });
 
   // Keyboard: Enter/Spasi mengaktifkan elemen klik non-native; Ctrl+K membuka pencarian
