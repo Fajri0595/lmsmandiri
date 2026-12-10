@@ -56,17 +56,31 @@ Pages.catatBuka = function (p) {
   Api.call('peserta.buka', { pertemuan_id: p.id }, { write: true }).then(function (r) { if (!r.success) { d.progres = d.progres.filter(function (x) { return x.pertemuan_id !== p.id; }); K.dirty(); Ui.toast(r.message, 'err'); Ui.render(); } else K.save(); });
 };
 
+Pages.predikatNilai = function (n) {
+  n = Math.round(Number(n) || 0);
+  if (n >= 85) return ['Sangat Baik', ''];
+  if (n >= 75) return ['Baik', ''];
+  if (n >= 60) return ['Cukup', 'mid'];
+  return ['Perlu Bimbingan', 'low'];
+};
 Pages.kartuTugas = function (d, t, ro, ptSelesai) {
-  var X = K.ix(d), riwayat = X.kmpByTugas[t.id] || [], last = riwayat[riwayat.length - 1], st = last ? last.status : 'belum', sd = K.sd();
+  var X = K.ix(d), riwayat = X.kmpByTugas[t.id] || [], last = riwayat[riwayat.length - 1], st = last ? last.status : 'belum', sd = K.sd(), isPeserta = !ro && S.me.role === 'peserta';
   var tenggat = t.tenggat ? '<span>' + ico('clock', 13) + ' Tenggat ' + esc(Wkt.fmt(t.tenggat)) + '</span>' : '';
+  var panelNilai = '';
+  if (isPeserta && last && last.status === 'dinilai') {
+    var skor = Math.round(last.nilai), pred = Pages.predikatNilai(skor);
+    panelNilai = '<div class="grade-panel ' + pred[1] + '" aria-label="Hasil penilaian tugas"><div class="grade-score"><b>' + skor + '</b><small>dari 100</small></div><div class="grow" style="min-width:180px"><div class="row gap8 wrap"><span class="b">' + (sd ? 'Nilai Tugasmu' : 'Hasil Penilaian Tugas') + '</span><span class="badge ' + (pred[1] === 'low' ? 'b-err' : pred[1] === 'mid' ? 'b-amb' : 'b-ok') + '">' + pred[0] + '</span></div>' + (last.umpan_balik ? '<div class="sm pre mt8" style="color:var(--ink)">' + ico('star', 13) + ' Catatan pengajar: “' + esc(last.umpan_balik) + '”</div>' : '<div class="sm mute mt8">Tugas ini telah selesai diperiksa dan dinilai oleh pengajar.</div>') + (last.dinilai_pada ? '<div class="sm mute" style="margin-top:4px">Dinilai pada ' + esc(Wkt.fmt(last.dinilai_pada)) + '</div>' : '') + '</div></div>';
+  } else if (isPeserta && last && last.status === 'revisi') {
+    panelNilai = '<div class="grade-panel revisi" aria-label="Catatan revisi tugas"><div class="grade-score"><b>' + ico('alert', 24) + '</b><small>Revisi</small></div><div class="grow" style="min-width:180px"><div class="row gap8 wrap"><span class="b">Tugas Perlu Revisi</span><span class="badge b-amb">Kirim ulang</span></div>' + (last.umpan_balik ? '<div class="sm pre mt8" style="color:var(--ink)">Catatan pengajar: “' + esc(last.umpan_balik) + '”</div>' : '<div class="sm mute mt8">Perbaiki tugas sesuai arahan pengajar lalu kirim ulang di bawah.</div>') + '</div></div>';
+  }
   var hist = riwayat.length ? '<h3 style="margin:16px 0 8px;font-size:14px">Riwayat pengumpulan</h3><div class="col" style="gap:8px">' + riwayat.slice().reverse().map(function (c) {
     return '<div class="filechip"><span class="fico">' + ico(c.ada_file ? 'file' : 'link', 18) + '</span><div class="grow"><div class="b trunc">v' + c.versi + ' · ' + esc(c.nama_file || c.tautan || 'Tautan') + '</div><div class="sm mute">' + esc(Wkt.fmt(c.waktu)) + (c.ukuran ? ' · ' + Ui.ukuran(c.ukuran) : '') + '</div>' + (c.umpan_balik ? '<div class="sm pre" style="margin-top:4px;color:var(--ink2)">' + ico('star', 12) + ' “' + esc(c.umpan_balik) + '”</div>' : '') + '</div>' + (c.status === 'dinilai' || c.status === 'revisi' ? Pages.gradeChip(c) : Ui.badge(c.status)) + (c.ada_file ? '<button class="iconbtn" data-act="ambilFile" data-tipe="kumpul" data-id="' + esc(c.id) + '" aria-label="Unduh berkas versi ' + c.versi + '">' + ico('download', 18) + '</button>' : '') + '</div>';
   }).join('') + '</div>' : '';
   var form = '';
   if (!ro && st !== 'dinilai') {
     form = '<div class="mt16"><input type="file" id="tkf-' + esc(t.id) + '" hidden data-ch="tkFile" data-id="' + esc(t.id) + '"><button type="button" class="dz" data-act="tkPilih" data-id="' + esc(t.id) + '" data-for="tkf-' + esc(t.id) + '" id="dz-' + esc(t.id) + '">' + ico('upload', 26) + '<div class="b" id="tkn-' + esc(t.id) + '" style="margin-top:6px">' + (sd ? 'Sentuh di sini untuk memilih file' : 'Seret file ke sini atau klik untuk memilih') + '</div><div class="hint">Format: ' + esc((t.format || '').toUpperCase().replace(/,/g, ', ')) + ' · maks ' + t.maks_mb + ' MB</div></button><div class="fld mt8"><label class="sm">Atau tempel tautan (untuk file besar)</label><input class="inp" id="tkl-' + esc(t.id) + '" placeholder="https://drive.google.com/..."></div><div class="fld mt8"><label class="sm">Catatan untuk pengajar (opsional)</label><input class="inp" id="tkc-' + esc(t.id) + '" maxlength="500"></div><button class="btn mt16" data-act="tugasKirim" data-id="' + esc(t.id) + '">' + ico('send', 16) + ' ' + (last ? 'Kirim ulang (versi ' + (last.versi + 1) + ')' : (sd ? 'Kirim tugasku' : 'Kirim tugas')) + '</button></div>';
-  } else if (!ro && st === 'dinilai') form = '<div class="callout info mt16">' + ico('circleCheck', 18) + '<div>Tugas ini sudah dinilai.</div></div>';
-  return '<section class="card mb"><div class="chead"><span class="ibox amb">' + ico('clipboard') + '</span><div class="grow"><h2>' + esc(t.judul) + '</h2><div class="mmeta">' + tenggat + '</div></div>' + Ui.badge(st) + '</div>' + (t.instruksi ? '<p class="ink2 pre">' + esc(t.instruksi) + '</p>' : '') + hist + form + '</section>';
+  }
+  return '<section class="card mb"><div class="chead"><span class="ibox amb">' + ico('clipboard') + '</span><div class="grow"><h2>' + esc(t.judul) + '</h2><div class="mmeta">' + tenggat + '</div></div>' + Ui.badge(st) + '</div>' + (t.instruksi ? '<p class="ink2 pre">' + esc(t.instruksi) + '</p>' : '') + panelNilai + hist + form + '</section>';
 };
 
 V.up = {};
@@ -99,10 +113,31 @@ Acts.ptSelesai = function (el) {
 /* =================== TUGAS & NILAI (PESERTA) =================== */
 Pages.tugasSaya = function () {
   var d = K.D(), X = K.ix(d), sd = K.sd();
-  var ortu = S.me.role === 'ortu';
+  var ortu = S.me.role === 'ortu', isPeserta = S.me.role === 'peserta';
   var rows = (d.tugas || []).map(function (t) { var p = X.pt[t.pertemuan_id], k = p && X.kelas[p.kelas_id], c = K.kmpTerakhir(d, t.id); return { t: t, p: p, k: k, c: c, st: c ? c.status : 'belum', akses: p ? K.akses(d, p) : 'terkunci' }; }).sort(function (a, b) { return (a.t.tenggat || '9') > (b.t.tenggat || '9') ? 1 : -1; });
-  return P.head(ortu ? 'Tugas & Nilai ' + d.user.nama.split(' ')[0] : (sd ? 'Tugas & Nilaiku' : 'Tugas & Nilai'), ortu ? 'Pantau status tugas dan nilai anak (hanya lihat).' : 'Semua tugas dari kelas Anda dalam satu tempat.') + '<div class="card flush">' + (rows.length ? '<div class="tw"><table class="tbl"><thead><tr><th>Tugas</th><th class="hide-m">Kelas</th><th>Tenggat</th><th>Status</th><th>Nilai</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+  var ringkas = '';
+  if (isPeserta && rows.length) {
+    var kumpul = rows.filter(function (r) { return !!r.c; }).length;
+    var dinilai = rows.filter(function (r) { return r.c && r.c.status === 'dinilai'; });
+    var revisi = rows.filter(function (r) { return r.c && r.c.status === 'revisi'; }).length;
+    var avg = dinilai.length ? Math.round(dinilai.reduce(function (s, r) { return s + Number(r.c.nilai || 0); }, 0) / dinilai.length) : '-';
+    ringkas = '<div class="g g3 mb">' +
+      P.stat('clipboard', 'Tugas Dikerjakan', kumpul + '/' + rows.length, ['Belum dikumpul', rows.length - kumpul], revisi ? ['Perlu revisi', revisi, 'bad'] : null, revisi ? 'warn' : '') +
+      P.stat('circleCheck', 'Sudah Dinilai', dinilai.length, ['Menunggu nilai', Math.max(0, kumpul - dinilai.length - revisi)]) +
+      P.stat('award', 'Rata-rata Nilai', avg === '-' ? '-' : avg + '/100', ['Predikat', avg === '-' ? 'Belum ada' : Pages.predikatNilai(avg)[0]], null, avg !== '-' && avg >= 75 ? 'good' : '') +
+    '</div>';
+  }
+  return P.head(ortu ? 'Tugas & Nilai ' + d.user.nama.split(' ')[0] : (sd ? 'Tugas & Nilaiku' : 'Tugas & Nilai'), ortu ? 'Pantau status tugas dan nilai anak (hanya lihat).' : 'Semua tugas, nilai, dan umpan balik pengajar dalam satu tempat.') + ringkas + '<div class="card flush">' + (rows.length ? '<div class="tw"><table class="tbl"><thead><tr><th>Tugas</th><th class="hide-m">Kelas</th><th>Tenggat</th><th>Status</th><th>' + (isPeserta ? 'Penilaian' : 'Nilai') + '</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
     var l = r.t.tenggat ? P.dayLabel(Wkt.selisihHari(r.t.tenggat), r.t.tenggat) : null;
-    return '<tr><td><div class="b">' + esc(r.t.judul) + '</div><div class="sm mute">Pertemuan ' + (r.p ? r.p.urutan : '-') + '</div></td><td class="hide-m">' + esc(r.k ? r.k.nama : '-') + '</td><td>' + esc(r.t.tenggat ? Wkt.tgl(r.t.tenggat) : '-') + (l && !r.c ? ' <span class="badge ' + l[1] + '">' + esc(l[0]) + '</span>' : '') + '</td><td>' + Ui.badge(r.st) + '</td><td>' + (r.c && r.c.status === 'dinilai' ? Pages.gradeChip(r.c) : '-') + '</td><td class="tr">' + (r.akses === 'terkunci' || r.akses === 'belum_buka' ? '<span class="sm mute">' + ico('lock', 14) + '</span>' : '<a class="btn soft sm" href="#/ruang/' + esc(r.p.id) + '">' + (r.c || ortu ? 'Lihat' : 'Kerjakan') + '</a>') + '</td></tr>';
+    var nilaiCell = '-';
+    if (r.c && r.c.status === 'dinilai') {
+      var pred = Pages.predikatNilai(r.c.nilai);
+      nilaiCell = '<div class="row gap8 wrap">' + Pages.gradeChip(r.c) + (isPeserta ? '<span class="sm mute b">' + pred[0] + '</span>' : '') + '</div>' + (isPeserta && r.c.umpan_balik ? '<div class="sm mute pre" style="margin-top:4px;max-width:260px">“' + esc(r.c.umpan_balik) + '”</div>' : '');
+    } else if (isPeserta && r.c && r.c.status === 'revisi') {
+      nilaiCell = '<span class="badge b-amb">Perlu revisi</span>' + (r.c.umpan_balik ? '<div class="sm mute pre" style="margin-top:4px;max-width:260px">“' + esc(r.c.umpan_balik) + '”</div>' : '');
+    } else if (isPeserta && r.c) {
+      nilaiCell = '<span class="sm mute">Menunggu penilaian</span>';
+    }
+    return '<tr><td><div class="b">' + esc(r.t.judul) + '</div><div class="sm mute">Pertemuan ' + (r.p ? r.p.urutan : '-') + '</div></td><td class="hide-m">' + esc(r.k ? r.k.nama : '-') + '</td><td>' + esc(r.t.tenggat ? Wkt.tgl(r.t.tenggat) : '-') + (l && !r.c ? ' <span class="badge ' + l[1] + '">' + esc(l[0]) + '</span>' : '') + '</td><td>' + Ui.badge(r.st) + '</td><td>' + nilaiCell + '</td><td class="tr">' + (r.akses === 'terkunci' || r.akses === 'belum_buka' ? '<span class="sm mute">' + ico('lock', 14) + '</span>' : '<a class="btn soft sm" href="#/ruang/' + esc(r.p.id) + '">' + (r.c || ortu ? 'Lihat' : 'Kerjakan') + '</a>') + '</td></tr>';
   }).join('') + '</tbody></table></div>' : Ui.empty('clipboard', 'Belum ada tugas.')) + '</div>';
 };

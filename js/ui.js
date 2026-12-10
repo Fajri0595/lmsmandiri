@@ -79,7 +79,7 @@
       var bx = gap + i * (bw + gap), hh = Math.max(3, ih * it.pct / 100), full = ih;
       s += '<g class="bcol' + (i === sel ? ' sel' : '') + '"><rect class="hit" x="' + (bx - 6) + '" y="0" width="' + (bw + 12) + '" height="' + H + '" data-tip="' + esc(it.tip) + '"/><rect x="' + bx + '" y="' + top + '" width="' + bw + '" height="' + full + '" rx="10" fill="url(#' + hid + ')"/><rect class="bf" x="' + bx + '" y="' + (base - hh) + '" width="' + bw + '" height="' + hh + '" rx="10"/><text class="ax" x="' + (bx + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" style="' + (i === sel ? 'fill:var(--pri);font-weight:700' : '') + '">' + esc(it.label) + '</text></g>';
     });
-    return '<div class="chart"><style>.bcol .bf{fill:var(--chart-bar);transition:fill .12s}.bcol.sel .bf,.bcol:hover .bf{fill:var(--pri)}</style>' + s.replace('<svg', '<svg').replace('>', '><defs><pattern id="' + hid + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--soft)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--soft2)" stroke-width="3"/></pattern></defs>') + '</svg></div>';
+    return '<div class="chart">' + s.replace('<svg', '<svg').replace('>', '><defs><pattern id="' + hid + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--soft)"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--soft2)" stroke-width="3"/></pattern></defs>') + '</svg></div>';
   }
   function donut(segs, total, label) {
     var R = 52, C = 2 * Math.PI * R, off = 0, s = '<svg viewBox="0 0 140 140" width="140" height="140"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="var(--chart-track)" stroke-width="14"/>';
