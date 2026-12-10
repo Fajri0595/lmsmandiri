@@ -1,5 +1,5 @@
 /** sw.js - Service Worker PWA LMS TERPADU (network-first untuk app shell, bypass penuh untuk API GAS). */
-var CACHE_NAME = 'lms-pwa-v16';
+var CACHE_NAME = 'lms-pwa-v17';
 var CORE_ASSETS = [
   './',
   './index.html',

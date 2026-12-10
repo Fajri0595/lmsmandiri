@@ -338,7 +338,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .toast.ok{background:#14532d} .toast.err{background:#93000a} .toast.warn{background:#92400e}
 
 /* misc */
-.empty{text-align:center;padding:36px 16px;color:var(--mute)} .empty .ic{width:44px;height:44px;margin-bottom:8px;color:var(--line2)}
+.empty{text-align:center;padding:36px 16px;color:var(--mute)} .empty>.ic{width:44px;height:44px;margin-bottom:8px;color:var(--line2)}
 .callout{display:flex;gap:12px;padding:12px 14px;border-radius:12px;background:var(--amb-l);color:var(--amb-ink);font-size:13px} .callout.info{background:var(--pri-x);color:var(--pri-d)} .callout.err{background:var(--err-l);color:#93000a}
 .dz{width:100%;display:block;border:2px dashed var(--line2);border-radius:14px;padding:22px;text-align:center;color:var(--ink2);cursor:pointer;transition:all .12s} .dz:hover,.dz.over{border-color:var(--pri);background:var(--pri-x);color:var(--pri)}
 .dz.dash{padding:14px;font-weight:600;color:var(--pri)}
