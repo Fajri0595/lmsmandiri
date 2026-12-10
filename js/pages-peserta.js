@@ -20,7 +20,9 @@ Pages.kelasPeserta = function (parts) {
     var rev = (X.tugasByPt[n.p.id] || []).some(function (t) { return K.tugasStatus(d, t) === 'revisi'; });
     return '<' + (kunci ? 'div' : 'a href="#/ruang/' + esc(n.p.id) + '"') + ' class="mcard" style="' + (kunci ? 'opacity:.75' : 'cursor:pointer') + '"><div class="mnum ' + (n.st === 'selesai' ? 'ok' : n.st === 'dibuka' ? 'cur' : '') + '">' + String(n.p.urutan).padStart(2, '0') + '</div><div class="grow"><div class="b" style="font-size:15px">' + esc(n.p.judul) + '</div><div class="mmeta">' + (n.p.buka ? '<span>' + ico('calendar', 13) + ' Buka ' + esc(Wkt.tgl(n.p.buka)) + '</span>' : '') + (n.st === 'terkunci' ? '<span>' + ico('lock', 13) + ' Selesaikan pertemuan ' + esc(syarat) + ' dulu</span>' : '') + '</div></div>' + (rev ? '<span class="badge b-amb">' + ico('alert', 12) + ' Perlu revisi</span>' : '') + Ui.badge(n.st) + (kunci ? '' : ico('chevR', 18)) + '</' + (kunci ? 'div' : 'a') + '>';
   }).join('');
-  return '<div class="row wrap mb" style="gap:16px"><a class="iconbtn" style="background:#fff;border:1px solid var(--line)" href="#/kelas" aria-label="Kembali">' + ico('arrowL') + '</a><div class="grow"><div class="sm mute">Pengajar: ' + esc(k.pengajar_nama || '-') + '</div><h1>' + esc(k.nama) + '</h1></div><div style="min-width:180px">' + Ui.progress(pk.pct) + '</div></div>' +
+  var ortu = S.me.role === 'ortu', rootLbl = ortu ? 'Kelas Anak' : (sd ? 'Kelasku' : 'Kelas Saya');
+  var crumb = P.crumb([[rootLbl, '#/kelas'], [k.nama]]);
+  return crumb + '<div class="row wrap mb" style="gap:16px"><a class="iconbtn" style="background:var(--surface);border:1px solid var(--line)" href="#/kelas" aria-label="Kembali">' + ico('arrowL') + '</a><div class="grow"><div class="sm mute">Pengajar: ' + esc(k.pengajar_nama || '-') + '</div><h1>' + esc(k.nama) + '</h1></div><div style="min-width:180px">' + Ui.progress(pk.pct) + '</div></div>' +
     '<section class="card mb"><div class="mb"><div class="kicker">Jalur belajar</div><h2>' + (sd ? 'Peta Belajarku' : 'Peta Jalur Belajar') + '</h2></div>' + Pages.petaJalur(d, pk) + '</section><div class="col">' + (daftar || Ui.empty('video', 'Belum ada pertemuan terbit.')) + '</div>';
 };
 
@@ -28,16 +30,20 @@ Pages.kelasPeserta = function (parts) {
 Pages.ruang = function (parts) {
   var d = K.D(), X = K.ix(d), p = X.pt[parts[1]], sd = K.sd(), ro = S.me.role !== 'peserta';
   if (!p) return P.pesanKosong('Pertemuan tidak ditemukan atau belum tersedia.') + '<a class="btn sec mt16" href="#/kelas">' + ico('arrowL', 16) + ' Kembali</a>';
-  var k = X.kelas[p.kelas_id], st = K.akses(d, p), back = '<a class="iconbtn" style="background:#fff;border:1px solid var(--line)" href="#/kelas/' + esc(k.id) + '" aria-label="Kembali">' + ico('arrowL') + '</a>';
+  var k = X.kelas[p.kelas_id], st = K.akses(d, p), back = '<a class="iconbtn" style="background:var(--surface);border:1px solid var(--line)" href="#/kelas/' + esc(k.id) + '" aria-label="Kembali">' + ico('arrowL') + '</a>';
+  var rootLbl = S.me.role === 'ortu' ? 'Kelas Anak' : (sd ? 'Kelasku' : 'Kelas Saya');
+  var crumb = P.crumb([[rootLbl, '#/kelas'], [k.nama, '#/kelas/' + k.id], ['Pertemuan ' + p.urutan]]);
   if (st === 'terkunci') {
     var perlu = (X.syarat[p.id] || []).map(function (id) { return X.pt[id]; }).filter(function (q) { return q && K.akses(d, q) !== 'selesai'; });
-    return '<div class="row mb">' + back + '<h1>Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1></div><section class="card tc" style="padding:40px 20px"><span class="ibox" style="margin:0 auto 12px;width:56px;height:56px">' + ico('lock', 28) + '</span><h2>Pertemuan ini masih terkunci</h2><p class="mute" style="margin:8px 0 16px">Selesaikan dulu pertemuan berikut:</p><div class="chips" style="justify-content:center">' + perlu.map(function (q) { return '<a class="pill" href="#/ruang/' + esc(q.id) + '">' + q.urutan + '. ' + esc(q.judul) + '</a>'; }).join('') + '</div></section>';
+    return crumb + '<div class="row mb">' + back + '<h1>Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1></div><section class="card tc" style="padding:40px 20px"><span class="ibox" style="margin:0 auto 12px;width:56px;height:56px">' + ico('lock', 28) + '</span><h2>Pertemuan ini masih terkunci</h2><p class="mute" style="margin:8px 0 16px">Selesaikan dulu pertemuan berikut:</p><div class="chips" style="justify-content:center">' + perlu.map(function (q) { return '<a class="pill" href="#/ruang/' + esc(q.id) + '">' + q.urutan + '. ' + esc(q.judul) + '</a>'; }).join('') + '</div></section>';
   }
-  if (st === 'belum_buka') return '<div class="row mb">' + back + '<h1>Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1></div><section class="card tc" style="padding:40px 20px"><span class="ibox" style="margin:0 auto 12px;width:56px;height:56px">' + ico('clock', 28) + '</span><h2>Belum dibuka</h2><p class="mute" style="margin-top:8px">Pertemuan ini dibuka pada <b>' + esc(Wkt.fmt(p.buka)) + '</b>.</p></section>';
+  if (st === 'belum_buka') return crumb + '<div class="row mb">' + back + '<h1>Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1></div><section class="card tc" style="padding:40px 20px"><span class="ibox" style="margin:0 auto 12px;width:56px;height:56px">' + ico('clock', 28) + '</span><h2>Belum dibuka</h2><p class="mute" style="margin-top:8px">Pertemuan ini dibuka pada <b>' + esc(Wkt.fmt(p.buka)) + '</b>.</p></section>';
   if (!ro && !X.prog[p.id] && !V.dibuka[p.id]) { V.dibuka[p.id] = 1; Pages.catatBuka(p); }
   var ms = X.materiByPt[p.id] || [], ts = X.tugasByPt[p.id] || [];
   var semuaKumpul = ts.every(function (t) { return K.kmpTerakhir(d, t.id); }), selesai = st === 'selesai';
-  var head = '<div class="row wrap mb" style="gap:16px;align-items:flex-start">' + back + '<div class="grow"><div class="row gap8 wrap sm"><span class="pill">' + esc(k.nama) + '</span>' + Ui.badge(st) + '</div><h1 style="margin-top:6px">Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1></div></div>';
+  var pk = K.progKelas(d, k.id), idx = pk.nodes.findIndex(function (n) { return n.p.id === p.id; });
+  var prevN = idx > 0 ? pk.nodes[idx - 1] : null, nextN = idx >= 0 && idx < pk.nodes.length - 1 ? pk.nodes[idx + 1] : null;
+  var head = crumb + '<div class="row wrap mb" style="gap:16px;align-items:flex-start">' + back + '<div class="grow"><div class="row gap8 wrap sm"><span class="pill">' + esc(k.nama) + '</span>' + Ui.badge(st) + '</div><h1 style="margin-top:6px">Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1></div></div>';
   var desk = p.deskripsi ? '<section class="card mb"><p class="ink2 pre">' + esc(p.deskripsi) + '</p></section>' : '';
   var mat = '<section class="card mb"><div class="chead"><span class="ibox">' + ico('folder') + '</span><h2 class="grow">' + (sd ? 'Bahan Belajar' : 'Materi') + '</h2><span class="badge b-pri">' + ico('lock', 12) + ' Hanya Lihat Live</span></div>' + (ms.length ? '<div class="g g2" style="gap:10px">' + ms.map(Pages.fileRow).join('') + '</div>' : Ui.empty('folder', 'Belum ada materi untuk pertemuan ini.')) + '</section>';
   var emb = ms.filter(function (m) { return !m.ada_file && K.embedInfo(m.url); }).map(function (m) {
@@ -48,10 +54,10 @@ Pages.ruang = function (parts) {
   var tug = ts.map(function (t) { return Pages.kartuTugas(d, t, ro, selesai); }).join('');
   var aksi = '';
   if (!ro) {
-    var nxt = null; var pk = K.progKelas(d, k.id); if (selesai && pk.next) nxt = pk.next;
+    var nxt = selesai && pk.next ? pk.next : null;
     aksi = '<section class="card row sp wrap" style="gap:12px">' + (selesai ? '<div class="row gap8"><span class="ibox ok">' + ico('award') + '</span><div><div class="b">' + (sd ? 'Hebat! Pertemuan ini selesai' : 'Pertemuan ini sudah selesai') + '</div><div class="sm mute">' + (nxt ? 'Pertemuan berikutnya sudah terbuka.' : 'Lanjutkan ke pertemuan berikutnya dari jalur belajar.') + '</div></div></div>' + (nxt ? '<a class="btn" href="#/ruang/' + esc(nxt.id) + '">Lanjut ke pertemuan ' + nxt.urutan + ' ' + ico('arrowR', 16) + '</a>' : '<a class="btn sec" href="#/kelas/' + esc(k.id) + '">Kembali ke jalur</a>') : '<div><div class="b">' + (semuaKumpul ? 'Siap menyelesaikan pertemuan ini?' : 'Kumpulkan semua tugas dulu') + '</div><div class="sm mute">' + (semuaKumpul ? 'Menandai selesai akan membuka pertemuan berikutnya.' : 'Pertemuan bisa ditandai selesai setelah semua tugas dikumpulkan.') + '</div></div><button class="btn" data-act="ptSelesai" data-id="' + esc(p.id) + '"' + (semuaKumpul ? '' : ' disabled') + '>' + ico('check', 16) + ' Tandai selesai</button>') + '</section>';
   }
-  return head + desk + mat + emb + baca + (tug || '') + aksi;
+  return head + desk + mat + emb + baca + (tug || '') + aksi + P.ptNav(prevN, nextN, 'ruang');
 };
 V.dibuka = {};
 Pages.catatBuka = function (p) {

@@ -118,7 +118,7 @@
       var side = $('side'); side.className = 'side' + (mini ? ' mini' : '') + (side.classList.contains('open') ? ' open' : '');
       if (savedW >= 210 && savedW <= 380) side.style.setProperty('--side-w', savedW + 'px');
       var lblMini = mini ? 'Perlebar menu' : 'Ciutkan menu';
-      side.innerHTML = '<div class="side-cap"><div class="brand"><span class="logo">' + ico('school', 24) + '</span><div class="grow trunc"><b>' + esc(K.namaApp()) + '</b><small>Portal Pembelajaran</small></div><button class="iconbtn side-tog" data-act="miniSide" aria-label="' + lblMini + '" title="' + lblMini + '">' + ico('panel', 18) + '</button></div></div><div class="side-sheet"><nav class="nav" aria-label="Menu utama"><span class="nav-pill" id="nav-pill" aria-hidden="true"></span>' + items.map(function (m) { return '<a href="' + m[1] + '" data-nav="' + m[0] + '" title="' + esc(m[2]) + '">' + ico(m[3], 19) + '<span class="lbl">' + esc(m[2]) + '</span>' + (m[4] ? '<span class="tag">' + m[4] + '</span>' : '') + '</a>'; }).join('') + '</nav><div class="side-foot"><button type="button" class="side-exit" data-act="logout" title="Keluar" aria-label="Keluar dari akun">' + ico('logout', 18) + '<span class="lbl">Keluar</span></button></div></div><div class="side-resizer" id="side-resizer" role="separator" aria-orientation="vertical" aria-label="Seret untuk mengubah lebar sidebar" title="Seret untuk mengatur lebar sidebar (klik ganda untuk reset)"></div>';
+      side.innerHTML = '<div class="side-cap"><div class="brand"><span class="logo">' + ico('school', 24) + '</span><div class="grow trunc"><b>' + esc(K.namaApp()) + '</b><small>Portal Pembelajaran</small></div><button class="iconbtn side-tog" data-act="miniSide" aria-label="' + lblMini + '" title="' + lblMini + '">' + ico('panel', 18) + '</button></div></div><div class="side-sheet"><nav class="nav" aria-label="Menu utama"><span class="nav-pill" id="nav-pill" aria-hidden="true"></span>' + items.map(function (m) { return '<a href="' + m[1] + '" data-nav="' + m[0] + '" title="' + esc(m[2]) + '">' + ico(m[3], 19) + '<span class="lbl">' + esc(m[2]) + '</span>' + (m[4] ? '<span class="tag">' + m[4] + '</span>' : '') + '</a>'; }).join('') + '</nav><div class="side-foot"><button type="button" class="side-install" id="btn-install" data-act="installApp" title="Pasang Aplikasi" aria-label="Pasang aplikasi ke layar utama"' + (App._installEv ? '' : ' hidden') + '>' + ico('download', 18) + '<span class="lbl">Pasang Aplikasi</span></button><button type="button" class="side-exit" data-act="logout" title="Keluar" aria-label="Keluar dari akun">' + ico('logout', 18) + '<span class="lbl">Keluar</span></button></div></div><div class="side-resizer" id="side-resizer" role="separator" aria-orientation="vertical" aria-label="Seret untuk mengubah lebar sidebar" title="Seret untuk mengatur lebar sidebar (klik ganda untuk reset)"></div>';
       App.initSideResize();
       var bn = (BNAV[role] || []).map(function (k) { return items.find(function (m) { return m[0] === k; }); }).filter(Boolean);
       $('bnav').innerHTML = '<span class="bnav-ink" id="bnav-ink" aria-hidden="true"></span>' + bn.map(function (m) { return '<a href="' + m[1] + '" data-nav="' + m[0] + '">' + ico(m[3], 22) + '<span>' + esc(m[2].replace('Tugas & Penilaian', 'Penilaian').replace('Pertemuan & Materi', 'Materi').replace('Tugas & Nilai', 'Tugas')) + '</span></a>'; }).join('') + (items.length > bn.length ? '<a href="#" data-act="bukaSide">' + ico('menu', 22) + '<span>Menu</span></a>' : '');
@@ -309,18 +309,51 @@
     var T = { admin: ['Buat akun di menu <b>Pengguna</b> (atau Impor CSV).', 'Buat <b>Kelas</b>, tetapkan pengajar, tambahkan peserta.', 'Susun pertemuan dan prasyarat di detail kelas.', 'Pantau di <b>Dashboard</b> dan <b>Laporan</b>.'], pengajar: ['Buka <b>Kelas</b> Anda, tambahkan pertemuan, materi, dan tugas.', 'Atur urutan dengan seret kartu; atur prasyarat di panel kanan.', 'Nilai pengumpulan di <b>Tugas & Penilaian</b>.', 'Lihat peserta pasif di Dashboard.'], peserta: ['Mulai dari kartu <b>Langkah berikutnya</b> di Beranda.', 'Pertemuan terkunci akan terbuka setelah prasyaratnya selesai.', 'Kumpulkan tugas di Ruang Pertemuan, lalu tandai selesai.', 'Cek nilai dan umpan balik di <b>Tugas & Nilai</b>.'], ortu: ['Pilih nama anak di bagian atas (bila lebih dari satu).', 'Lihat progres, tenggat, dan nilai.', 'Akun orang tua hanya bisa melihat, tidak bisa mengubah.', 'Hubungi pengajar bila ada pertanyaan.'] };
     Ui.modal({ title: 'Panduan Singkat', body: '<ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px">' + T[S.me.role].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>', foot: '<button class="btn" data-act="modalX">Mengerti</button>' });
   };
-  Acts.cari = function () { Ui.modal({ title: 'Cari', body: '<div class="iw"><span>' + ico('search', 18) + '</span><input class="inp" id="cr-q" placeholder="Cari kelas, pertemuan, tugas, materi' + (S.me.role === 'admin' ? ', pengguna' : '') + '" data-in="cariQ" autocomplete="off" aria-label="Kata kunci pencarian"></div><div id="cr-hasil">' + Ui.empty('search', 'Ketik untuk mencari. Pintasan: Ctrl+K') + '</div>' }); };
+  Acts.cari = function () {
+    V.crIdx = 0;
+    Ui.modal({
+      title: 'Pencarian Cepat',
+      body: '<div class="iw"><span>' + ico('search', 18) + '</span><input class="inp" id="cr-q" placeholder="Cari kelas, pertemuan, tugas, materi' + (S.me.role === 'admin' ? ', pengguna' : '') + '" data-in="cariQ" autocomplete="off" aria-label="Kata kunci pencarian"></div><div id="cr-hasil" class="cr-hasil" role="listbox" aria-label="Hasil pencarian">' + Ui.empty('search', 'Ketik untuk mencari. Pintasan: Ctrl+K') + '</div>',
+      foot: '<div class="cr-hint grow sm mute"><kbd>↑</kbd><kbd>↓</kbd> Pilih &nbsp; <kbd>Enter</kbd> Buka &nbsp; <kbd>Esc</kbd> Tutup</div><button type="button" class="btn sec sm" data-act="modalX">Tutup</button>'
+    });
+  };
   Acts.cariQ = Ui.debounce(function (el) {
-    var q = el.value.trim().toLowerCase(), d = K.D(), X = K.ix(d), out = [], hasil = $('cr-hasil'), peran = S.me.role === 'peserta' || S.me.role === 'ortu';
+    var q = el.value.trim().toLowerCase(), d = K.D(), X = K.ix(d), hasil = $('cr-hasil'), peran = S.me.role === 'peserta' || S.me.role === 'ortu';
+    if (!hasil) return;
+    V.crIdx = 0;
     if (!q) { hasil.innerHTML = Ui.empty('search', 'Ketik untuk mencari. Pintasan: Ctrl+K'); return; }
     var ptHref = function (id) { return (peran ? '#/ruang/' : '#/pertemuan/') + id; };
-    (d.kelas || []).forEach(function (k) { if (k.nama.toLowerCase().indexOf(q) > -1) out.push(['school', k.nama, 'Kelas', '#/kelas/' + k.id]); });
-    (d.pertemuan || []).forEach(function (p) { if (p.judul.toLowerCase().indexOf(q) > -1 && X.kelas[p.kelas_id]) out.push(['video', p.judul, 'Pertemuan · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
-    (d.tugas || []).forEach(function (t) { var p = X.pt[t.pertemuan_id]; if (p && X.kelas[p.kelas_id] && t.judul.toLowerCase().indexOf(q) > -1) out.push(['clipboard', t.judul, 'Tugas · Pertemuan ' + p.urutan + ' · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
-    (d.materi || []).forEach(function (m) { var p = X.pt[m.pertemuan_id]; if (p && X.kelas[p.kelas_id] && m.judul.toLowerCase().indexOf(q) > -1) out.push(['folder', m.judul, 'Materi · Pertemuan ' + p.urutan + ' · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
-    if (S.me.role === 'admin') (d.users || []).forEach(function (u) { if ((u.nama + ' ' + u.email).toLowerCase().indexOf(q) > -1) out.push(['user', u.nama, Ui.ROLE_L[u.role] + ' · ' + u.email, '#/pengguna', u.nama]); });
-    hasil.innerHTML = out.length ? out.slice(0, 14).map(function (r) { return '<a class="lrow click" href="' + esc(r[3]) + '" data-act="' + (r[4] ? 'cariUser' : 'modalX') + '"' + (r[4] ? ' data-q="' + esc(r[4]) + '"' : '') + '><span class="ibox">' + ico(r[0]) + '</span><div class="grow"><div class="t trunc">' + esc(r[1]) + '</div><div class="s trunc">' + esc(r[2]) + '</div></div></a>'; }).join('') : Ui.empty('search', 'Tidak ada hasil.');
+    var groups = [
+      ['Kelas', []], ['Pertemuan', []], ['Tugas', []], ['Materi', []], ['Pengguna', []]
+    ];
+    (d.kelas || []).forEach(function (k) { if (k.nama.toLowerCase().indexOf(q) > -1) groups[0][1].push(['school', k.nama, 'Kelas · ' + (k.status || 'aktif'), '#/kelas/' + k.id]); });
+    (d.pertemuan || []).forEach(function (p) { if (p.judul.toLowerCase().indexOf(q) > -1 && X.kelas[p.kelas_id]) groups[1][1].push(['video', p.judul, 'Pertemuan ' + p.urutan + ' · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
+    (d.tugas || []).forEach(function (t) { var p = X.pt[t.pertemuan_id]; if (p && X.kelas[p.kelas_id] && t.judul.toLowerCase().indexOf(q) > -1) groups[2][1].push(['clipboard', t.judul, 'Pertemuan ' + p.urutan + ' · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
+    (d.materi || []).forEach(function (m) { var p = X.pt[m.pertemuan_id]; if (p && X.kelas[p.kelas_id] && m.judul.toLowerCase().indexOf(q) > -1) groups[3][1].push(['folder', m.judul, 'Pertemuan ' + p.urutan + ' · ' + X.kelas[p.kelas_id].nama, ptHref(p.id)]); });
+    if (S.me.role === 'admin') (d.users || []).forEach(function (u) { if ((u.nama + ' ' + u.email).toLowerCase().indexOf(q) > -1) groups[4][1].push(['user', u.nama, Ui.ROLE_L[u.role] + ' · ' + u.email, '#/pengguna', u.nama]); });
+    var total = 0, html = '';
+    groups.forEach(function (g) {
+      if (!g[1].length) return;
+      var slice = g[1].slice(0, 5);
+      html += '<div class="cr-grp">' + esc(g[0]) + ' <span>(' + g[1].length + ')</span></div>';
+      slice.forEach(function (r) {
+        var isFirst = total === 0;
+        html += '<a class="lrow click cr-item' + (isFirst ? ' cr-on' : '') + '" role="option" aria-selected="' + isFirst + '" href="' + esc(r[3]) + '" data-act="' + (r[4] ? 'cariUser' : 'modalX') + '"' + (r[4] ? ' data-q="' + esc(r[4]) + '"' : '') + '><span class="ibox">' + ico(r[0]) + '</span><div class="grow"><div class="t trunc">' + esc(r[1]) + '</div><div class="s trunc">' + esc(r[2]) + '</div></div></a>';
+        total++;
+      });
+    });
+    hasil.innerHTML = total ? html : Ui.empty('search', 'Tidak ada hasil untuk “' + el.value.trim() + '”.');
   }, 120);
+  Acts.installApp = async function () {
+    var ev = App._installEv; if (!ev) return;
+    ev.prompt();
+    try { await ev.userChoice; } catch (e) { }
+    App._installEv = null; App.syncInstallBtn();
+  };
+  App._installEv = null;
+  App.syncInstallBtn = function () { var b = $('btn-install'); if (b) b.hidden = !App._installEv; };
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); App._installEv = e; App.syncInstallBtn(); });
+  window.addEventListener('appinstalled', function () { App._installEv = null; App.syncInstallBtn(); Ui.toast('Aplikasi berhasil dipasang di perangkat Anda.', 'ok'); });
   /** Hasil pencarian pengguna: buka halaman Pengguna dengan filter terisi. */
   Acts.cariUser = function (el) { V.usr = V.usr || { q: '', role: '', status: '', page: 1 }; V.usr.q = el.dataset.q; V.usr.page = 1; Ui.closeModal(); };
   Acts.togPw = function (el) {
@@ -353,10 +386,22 @@
   document.addEventListener('drop', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (!z || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); z.classList.remove('over'); var inp = (z.dataset.for && $(z.dataset.for)) || z.querySelector('input[type=file]'); if (inp) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.me) Sync.check(); });
 
-  // Keyboard: Enter/Spasi mengaktifkan elemen klik non-native; Ctrl+K membuka pencarian
+  // Keyboard: Enter/Spasi mengaktifkan elemen klik non-native; Ctrl+K membuka pencarian; panah navigasi hasil pencarian
   document.addEventListener('keydown', function (e) {
     var t = e.target;
     if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K') && S.me && !$('app').hidden) { e.preventDefault(); if (!Ui.isModalOpen()) Acts.cari(); else { var q = $('cr-q'); if (q) q.focus(); } return; }
+    var crBox = $('cr-hasil');
+    if (crBox && Ui.isModalOpen() && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (e.key === 'Enter' && t && t.id === 'cr-q'))) {
+      var items = crBox.querySelectorAll('.cr-item');
+      if (!items.length) return;
+      e.preventDefault();
+      if (e.key === 'Enter') { var act = crBox.querySelector('.cr-item.cr-on') || items[0]; if (act) act.click(); return; }
+      var cur = -1; items.forEach(function (x, i) { if (x.classList.contains('cr-on')) cur = i; });
+      var nxt = e.key === 'ArrowDown' ? (cur + 1) % items.length : (cur <= 0 ? items.length - 1 : cur - 1);
+      items.forEach(function (x, i) { x.classList.toggle('cr-on', i === nxt); x.setAttribute('aria-selected', i === nxt ? 'true' : 'false'); });
+      items[nxt].scrollIntoView({ block: 'nearest' });
+      return;
+    }
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (!t || /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
     if (t.matches && t.matches('[data-act],tr[data-href],th.sortable')) { e.preventDefault(); t.click(); }
@@ -380,4 +425,7 @@
     $('boot').hidden = true;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () { }); });
+  }
 })();

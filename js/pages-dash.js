@@ -4,6 +4,31 @@ window.P = {
   head: function (judul, sub, kanan) {
     return '<div class="row sp wrap mb" style="gap:16px"><div class="grow"><h1>' + esc(judul) + '</h1>' + (sub ? '<div class="mute">' + sub + '</div>' : '') + '</div>' + (kanan ? '<div class="row wrap gap8">' + kanan + '</div>' : '') + '</div>';
   },
+  crumb: function (items) {
+    return '<nav class="crumb" aria-label="Navigasi lokasi">' + items.map(function (it, i) {
+      var last = i === items.length - 1;
+      var sep = i ? '<span class="crumb-sep" aria-hidden="true">' + ico('chevR', 14) + '</span>' : '';
+      return sep + (last || !it[1] ? '<span class="crumb-cur" aria-current="page">' + esc(it[0]) + '</span>' : '<a href="' + esc(it[1]) + '">' + esc(it[0]) + '</a>');
+    }).join('') + '</nav>';
+  },
+  ptNav: function (prev, next, mode) {
+    if (!prev && !next) return '';
+    var pref = mode === 'ruang' ? '#/ruang/' : '#/pertemuan/';
+    var item = function (n, dir) {
+      if (!n) return '<div></div>';
+      var p = n.p, locked = mode === 'ruang' && (n.st === 'terkunci' || n.st === 'belum_buka');
+      var lbl = dir === 'prev' ? 'Pertemuan sebelumnya' : 'Pertemuan berikutnya';
+      var sub = locked ? (n.st === 'terkunci' ? 'Terkunci (selesaikan prasyarat)' : 'Dibuka ' + Wkt.pendek(p.buka)) : ('Pertemuan ' + p.urutan + ': ' + p.judul);
+      var ic = locked ? ico(n.st === 'terkunci' ? 'lock' : 'clock', 18) : ico(dir === 'prev' ? 'arrowL' : 'arrowR', 18);
+      var body = (dir === 'prev' ? '<span class="pt-nav-ic">' + ic + '</span>' : '') +
+        '<div class="grow" style="min-width:0"><div class="pt-nav-lbl">' + lbl + '</div><div class="pt-nav-ttl trunc">' + esc(sub) + '</div></div>' +
+        (dir === 'next' ? '<span class="pt-nav-ic">' + ic + '</span>' : '');
+      return locked
+        ? '<div class="pt-nav-btn ' + dir + ' is-lock" aria-disabled="true">' + body + '</div>'
+        : '<a class="pt-nav-btn ' + dir + '" href="' + pref + esc(p.id) + '">' + body + '</a>';
+    };
+    return '<nav class="pt-nav mt16" aria-label="Navigasi antar pertemuan">' + item(prev, 'prev') + item(next, 'next') + '</nav>';
+  },
   card: function (judul, icon, body, kanan, cls) {
     return '<section class="card ' + (cls || '') + '"><div class="chead"><span class="ibox">' + ico(icon || 'info') + '</span><h2 class="grow">' + esc(judul) + '</h2>' + (kanan || '') + '</div>' + body + '</section>';
   },
@@ -60,6 +85,35 @@ Pages.dashboard = function () {
   /* 1. Banner sapaan */
   var banner = '<section class="dash-banner mb"><div class="db-text"><div class="db-greet">' + Wkt.salam() + ',</div><h1>' + esc(S.me.nama) + '!</h1><p class="db-sub">' + (adm ? 'Pantau progres kelas, aktivitas peserta, dan performa lembaga hari ini.' : 'Pantau progres kelas, antrean penilaian, dan keaktifan peserta Anda.') + '</p></div>' + P.bannerArt() + '</section>';
 
+  /* 1b. Checklist onboarding 4 langkah (khusus Admin saat lembaga baru mulai; otomatis hilang jika 4/4 selesai) */
+  var onboard = '';
+  if (adm) {
+    var hasPgj = (b.users || []).some(function (u) { return u.role === 'pengajar' && u.status === 'aktif'; });
+    var hasPst = st.peserta.total > 0;
+    var hasKls = st.kelas.total > 0;
+    var hasPt = st.pertemuan.terbit > 0;
+    var steps = [
+      { done: hasPgj, t: 'Tambah Pengajar', s: 'Buat akun pengajar agar dapat mengampu kelas.', href: '#/pengguna', cta: 'Kelola Pengguna' },
+      { done: hasPst, t: 'Tambah Peserta', s: 'Daftarkan peserta secara satuan atau impor CSV.', href: '#/pengguna', cta: 'Tambah Peserta' },
+      { done: hasKls, t: 'Buat Kelas Pertama', s: 'Tentukan jenjang, pengajar, dan masukkan peserta.', href: '#/kelas', cta: 'Buat Kelas' },
+      { done: hasPt, t: 'Terbitkan Pertemuan', s: 'Susun materi live dan tugas lalu ubah status menjadi Terbit.', href: hasKls ? '#/kelas/' + b.kelas[0].id : '#/kelas', cta: 'Atur Pertemuan' }
+    ];
+    var doneN = steps.filter(function (s) { return s.done; }).length;
+    if (doneN < steps.length) {
+      var pctOn = Math.round(doneN / steps.length * 100);
+      onboard = '<section class="card d-card ob-card mb">' +
+        '<div class="d-head"><div><div class="kicker">Panduan Mulai Cepat</div><h2>Siapkan Lembaga dalam 4 Langkah</h2></div><span class="badge b-pri">' + doneN + ' / ' + steps.length + ' selesai</span></div>' +
+        '<div class="mb" style="margin-bottom:14px">' + Ui.progress(pctOn, false) + '</div>' +
+        '<div class="ob-grid">' + steps.map(function (s, i) {
+          return '<a class="ob-step' + (s.done ? ' is-done' : '') + '" href="' + esc(s.href) + '">' +
+            '<span class="ob-num">' + (s.done ? ico('check', 15) : (i + 1)) + '</span>' +
+            '<div class="grow" style="min-width:0"><div class="b sm">' + esc(s.t) + '</div><div class="sm mute">' + esc(s.s) + '</div></div>' +
+            (s.done ? '<span class="badge b-ok">Selesai</span>' : '<span class="ob-go">' + ico('chevR', 16) + '</span>') +
+          '</a>';
+        }).join('') + '</div></section>';
+    }
+  }
+
   /* 2. Strip 5 KPI pastel (mengikuti ritme referensi) */
   var kartu = '<div class="kpi-grid mb">' +
     P.kpi('blue', 'school', 'Total Kelas', st.kelas.total, st.kelas.aktif + ' aktif · ' + st.kelas.akan_datang + ' akan datang', '#/kelas') +
@@ -115,7 +169,7 @@ Pages.dashboard = function () {
   var segs = [['Aktif', cnt.aktif, '#2563eb'], ['Selesai', cnt.selesai, '#16a34a'], ['Akan datang', cnt.akan_datang, '#f59e0b'], ['Draf', cnt.draf, '#a855f7'], ['Arsip', cnt.arsip, '#94a3b8']];
   var cDon = '<section class="card d-card"><div class="d-head"><h2>Ringkasan Kelas</h2><a class="d-link" href="#/kelas">Detail</a></div><div class="row gap16 wrap" style="align-items:center"><div>' + Ui.donut(segs.map(function (g) { return { v: g[1], c: g[2] }; }), b.kelas.length, 'Kelas') + '</div><div class="col grow" style="gap:9px">' + segs.map(function (g) { return '<div class="row sp sm"><span class="leg"><span><i style="background:' + g[2] + '"></i>' + g[0] + '</span></span><b>' + g[1] + '</b></div>'; }).join('') + '</div></div></section>';
 
-  return banner + kartu + '<div class="g g75 mb">' + cAntre + cPas + '</div><div class="g g21 mb">' + area + bar + '</div><div class="g g3 mb">' + cTop + cQa + cDon + '</div>' + (adm ? '<div class="mb">' + Pages.kartuNotif() + '</div>' : '');
+  return banner + onboard + kartu + '<div class="g g75 mb">' + cAntre + cPas + '</div><div class="g g21 mb">' + area + bar + '</div><div class="g g3 mb">' + cTop + cQa + cDon + '</div>' + (adm ? '<div class="mb">' + Pages.kartuNotif() + '</div>' : '');
 };
 
 /* ============ DASHBOARD PESERTA ============ */

@@ -14,13 +14,99 @@ Pages.usrTbl = function () {
   var pg = Ui.slice(rows, f.page, 10);
   if (!rows.length) return Ui.empty('users', 'Tidak ada pengguna yang cocok.');
   return '<div class="tw"><table class="tbl"><thead><tr>' + Ui.th('Pengguna', 'pengguna', 'nama') + Ui.th('Peran', 'pengguna', 'role') + Ui.th('Jenjang', 'pengguna', 'jenjang').replace('class="sortable', 'class="hide-m sortable') + '<th class="hide-m">WhatsApp</th>' + Ui.th('Aktif terakhir', 'pengguna', 'terakhir').replace('class="sortable', 'class="hide-m sortable') + Ui.th('Status', 'pengguna', 'status') + '<th></th></tr></thead><tbody>' + pg.map(function (u) {
-    return '<tr><td><div class="row">' + Ui.avatar(u.nama, 's') + '<div><div class="b">' + esc(u.nama) + '</div><div class="sm mute">' + esc(u.email) + '</div></div></div></td><td><span class="pill">' + esc(Ui.ROLE_L[u.role]) + '</span></td><td class="hide-m">' + (u.jenjang_id ? esc(K.jenjangNama(u.jenjang_id)) : '-') + '</td><td class="hide-m">' + esc(u.no_wa || '-') + '</td><td class="hide-m sm mute">' + esc(Wkt.rel(u.terakhir_aktif)) + '</td><td>' + Ui.badge(u.status) + '</td><td class="tr" style="white-space:nowrap"><button class="iconbtn" title="Ubah" aria-label="Ubah ' + esc(u.nama) + '" data-act="userForm" data-id="' + esc(u.id) + '">' + ico('edit', 18) + '</button><button class="iconbtn" title="Buat PIN baru" aria-label="Buat PIN baru untuk ' + esc(u.nama) + '" data-act="userReset" data-id="' + esc(u.id) + '">' + ico('key', 18) + '</button><button class="iconbtn" title="' + (u.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan') + '" aria-label="' + (u.status === 'aktif' ? 'Nonaktifkan ' : 'Aktifkan ') + esc(u.nama) + '" data-act="userStatus" data-id="' + esc(u.id) + '">' + ico(u.status === 'aktif' ? 'lock' : 'check', 18) + '</button></td></tr>';
+    var namaEl = u.role === 'peserta' ? '<button type="button" class="name-btn" data-act="pesertaProfil" data-id="' + esc(u.id) + '" title="Lihat profil akademik">' + esc(u.nama) + '</button>' : '<div class="b">' + esc(u.nama) + '</div>';
+    return '<tr><td><div class="row">' + Ui.avatar(u.nama, 's') + '<div>' + namaEl + '<div class="sm mute">' + esc(u.email) + '</div></div></div></td><td><span class="pill">' + esc(Ui.ROLE_L[u.role]) + '</span></td><td class="hide-m">' + (u.jenjang_id ? esc(K.jenjangNama(u.jenjang_id)) : '-') + '</td><td class="hide-m">' + esc(u.no_wa || '-') + '</td><td class="hide-m sm mute">' + esc(Wkt.rel(u.terakhir_aktif)) + '</td><td>' + Ui.badge(u.status) + '</td><td class="tr" style="white-space:nowrap">' + (u.role === 'peserta' ? '<button type="button" class="iconbtn" title="Profil akademik" aria-label="Lihat profil akademik ' + esc(u.nama) + '" data-act="pesertaProfil" data-id="' + esc(u.id) + '">' + ico('eye', 18) + '</button>' : '') + '<button class="iconbtn" title="Ubah" aria-label="Ubah ' + esc(u.nama) + '" data-act="userForm" data-id="' + esc(u.id) + '">' + ico('edit', 18) + '</button><button class="iconbtn" title="Buat PIN baru" aria-label="Buat PIN baru untuk ' + esc(u.nama) + '" data-act="userReset" data-id="' + esc(u.id) + '">' + ico('key', 18) + '</button><button class="iconbtn" title="' + (u.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan') + '" aria-label="' + (u.status === 'aktif' ? 'Nonaktifkan ' : 'Aktifkan ') + esc(u.nama) + '" data-act="userStatus" data-id="' + esc(u.id) + '">' + ico(u.status === 'aktif' ? 'lock' : 'check', 18) + '</button></td></tr>';
   }).join('') + '</tbody></table></div>' + Ui.pager(rows.length, f.page, 10, 'usrPg');
 };
 Pages.refresh = Pages.refresh || {}; Pages.refresh.pengguna = function () { document.getElementById('usr-tbl').innerHTML = Pages.usrTbl(); };
 Acts.usrQ = Ui.debounce(function (el) { V.usr.q = el.value; V.usr.page = 1; document.getElementById('usr-tbl').innerHTML = Pages.usrTbl(); }, 100);
 Acts.usrF = function (el) { V.usr[el.dataset.k] = el.value; V.usr.page = 1; document.getElementById('usr-tbl').innerHTML = Pages.usrTbl(); };
 Acts.usrPg = function (el) { V.usr.page = Number(el.dataset.p); document.getElementById('usr-tbl').innerHTML = Pages.usrTbl(); };
+
+/* ---------- Slide Drawer Profil Akademik Peserta ---------- */
+Pages.pesertaProfilBody = function (id) {
+  var b = S.boot, X = K.ix(b);
+  var u = X.users[id] || (b.direktori || []).find(function (x) { return x.id === id; });
+  if (!u) return Ui.empty('user', 'Data peserta tidak ditemukan.');
+  var kids = X.kelasByPeserta[id] || [];
+  var progRows = S.lap ? (S.lap.progres || []).filter(function (r) { return r.peserta_id === id; }) : null;
+  var progMap = {}; if (progRows) progRows.forEach(function (r) { progMap[r.kelas_id] = r; });
+  var kmpRows = S.nilai ? (S.nilai || []).filter(function (r) { return r.peserta_id === id && r.terbaru; }).sort(function (a, c) { return (c.waktu || '') > (a.waktu || '') ? 1 : -1; }) : null;
+  var pasifInfo = (b.pasif || []).find(function (p) { return p.peserta_id === id; }) || (S.lap && (S.lap.pasif || []).find(function (p) { return p.peserta_id === id; }));
+
+  var waClean = String(u.no_wa || '').replace(/\D/g, '');
+  if (waClean.indexOf('0') === 0) waClean = '62' + waClean.slice(1);
+  var waChip = waClean.length >= 10 ? '<a class="pill" href="https://wa.me/' + esc(waClean) + '" target="_blank" rel="noopener noreferrer">' + ico('send', 12) + ' ' + esc(u.no_wa) + '</a>' : '';
+
+  var terakhir = u.terakhir_aktif || (progRows && progRows[0] ? progRows[0].terakhir_aktif : '');
+  var head = '<div class="pprof-head">' + Ui.avatar(u.nama, 'l') + '<div class="grow" style="min-width:0"><div class="b" style="font-size:16px">' + esc(u.nama) + '</div>' +
+    (u.email ? '<div class="sm mute trunc">' + esc(u.email) + '</div>' : '') +
+    '<div class="row wrap gap8 mt8">' +
+      (u.status ? Ui.badge(u.status) : '') +
+      (u.jenjang_id ? '<span class="pill">' + esc(K.jenjangNama(u.jenjang_id)) + '</span>' : '') +
+      waChip +
+      (pasifInfo ? '<span class="badge b-amb">' + (pasifInfo.hari > 999 ? 'Belum mulai' : pasifInfo.hari + ' hari pasif') + '</span>' : '') +
+    '</div>' +
+    '<div class="sm mute mt8">Aktif terakhir: <b>' + esc(terakhir ? Wkt.rel(terakhir) : 'belum pernah') + '</b></div>' +
+  '</div></div>';
+
+  var avgProg = progRows && progRows.length ? Math.round(progRows.reduce(function (s, r) { return s + (r.persen || 0); }, 0) / progRows.length) + '%' : (progRows ? '-' : '...');
+  var nilaiArr = kmpRows ? kmpRows.filter(function (r) { return r.status === 'dinilai' && r.nilai != null; }) : null;
+  var avgNilai = nilaiArr ? (nilaiArr.length ? Math.round(nilaiArr.reduce(function (s, r) { return s + Number(r.nilai); }, 0) / nilaiArr.length) + '/100' : '-') : '...';
+
+  var kpis = '<div class="pprof-kpis">' +
+    '<div class="pprof-kpi"><span class="sm mute">Kelas diikuti</span><b>' + kids.length + '</b></div>' +
+    '<div class="pprof-kpi"><span class="sm mute">Rata progres</span><b>' + avgProg + '</b></div>' +
+    '<div class="pprof-kpi"><span class="sm mute">Rata nilai</span><b>' + avgNilai + '</b></div>' +
+  '</div>';
+
+  var klsSec = '<div class="pprof-sec"><div class="row sp" style="margin-bottom:8px"><h3>Kelas & Progres</h3><span class="sm mute">' + kids.length + ' kelas</span></div>';
+  if (!kids.length) {
+    klsSec += Ui.empty('school', 'Peserta belum terdaftar di kelas mana pun.');
+  } else if (!progRows) {
+    klsSec += Ui.skel(Math.min(kids.length, 3), 56);
+  } else {
+    klsSec += '<div class="col" style="gap:8px">' + kids.map(function (kid) {
+      var k = X.kelas[kid], pr = progMap[kid];
+      if (!k) return '';
+      return '<a class="pprof-kls" href="#/kelas/' + esc(k.id) + '" data-act="modalX">' +
+        '<div class="row sp gap8"><span class="b trunc">' + esc(k.nama) + '</span>' + (pr && pr.rata_nilai != null ? '<span class="badge b-ok">' + Math.round(pr.rata_nilai) + '/100</span>' : Ui.badge(k.status)) + '</div>' +
+        '<div class="mt8">' + Ui.progress(pr ? pr.persen : 0, pr && pr.persen === 100) + '</div>' +
+        '<div class="row sp sm mute" style="margin-top:6px"><span>' + (pr ? pr.selesai + '/' + pr.total + ' pertemuan' : '-') + '</span><span>' + (pr ? pr.tugas_terkumpul + '/' + pr.tugas_total + ' tugas' : '-') + '</span></div>' +
+      '</a>';
+    }).join('') + '</div>';
+  }
+  klsSec += '</div>';
+
+  var tgsSec = '<div class="pprof-sec"><div class="row sp" style="margin-bottom:8px"><h3>Riwayat Tugas & Nilai</h3>' + (kmpRows ? '<span class="sm mute">' + kmpRows.length + ' tugas</span>' : '') + '</div>';
+  if (!kmpRows) {
+    tgsSec += Ui.skel(2, 48);
+  } else if (!kmpRows.length) {
+    tgsSec += Ui.empty('clipboard', 'Belum ada pengumpulan tugas.');
+  } else {
+    tgsSec += '<div class="col" style="gap:6px">' + kmpRows.slice(0, 6).map(function (r) {
+      var chip = r.status === 'dinilai' ? Pages.gradeChip(r) : Ui.badge(r.status);
+      return '<a class="lrow click" href="#/penilaian/' + esc(r.id) + '" data-act="modalX"><div class="grow" style="min-width:0"><div class="t trunc">' + esc(r.tugas_judul) + '</div><div class="s trunc">' + esc(r.kelas_nama) + ' · ' + esc(Wkt.rel(r.waktu)) + '</div></div>' + chip + '</a>';
+    }).join('') + '</div>';
+  }
+  tgsSec += '</div>';
+
+  return head + kpis + klsSec + tgsSec;
+};
+Acts.pesertaProfil = function (el) {
+  var id = el.dataset.id; if (!id) return;
+  var adm = S.me.role === 'admin';
+  var foot = '<button type="button" class="btn soft" data-act="ingatkan" data-id="' + esc(id) + '">' + ico('bell', 15) + ' Ingatkan</button>' +
+    (adm ? '<button type="button" class="btn sec" data-act="userForm" data-id="' + esc(id) + '">' + ico('edit', 15) + ' Ubah</button>' : '') +
+    '<button type="button" class="btn" data-act="modalX">Tutup</button>';
+  Ui.modal({ title: 'Profil Akademik Peserta', drawer: true, tag: 'pprof:' + id, body: '<div id="pprof-body" data-id="' + esc(id) + '">' + Pages.pesertaProfilBody(id) + '</div>', foot: foot });
+  if (!S.lap || !S.nilai) {
+    Sync.muatBerat('all').then(function () {
+      var box = document.getElementById('pprof-body');
+      if (box && box.dataset.id === id) box.innerHTML = Pages.pesertaProfilBody(id);
+    });
+  }
+};
 
 Acts.userForm = function (el) {
   var b = S.boot, id = el.dataset.id, u = id ? b.users.find(function (x) { return x.id === id; }) : { role: 'peserta' }, ortu = b.users.filter(function (x) { return x.role === 'ortu' && x.status === 'aktif'; });
