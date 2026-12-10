@@ -10,15 +10,26 @@ NT.render = function (teks) { var v = NT.sample(); return String(teks || '').rep
 NT.wa = function (teks) { return esc(NT.render(teks)).replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); };
 NT.gelembung = function (teks) { return '<div style="background:#dcf8c6;border-radius:12px 12px 12px 2px;padding:10px 12px;font-size:13px;line-height:1.5;max-width:340px;box-shadow:0 1px 1px rgba(0,0,0,.1)">' + NT.wa(teks) + '<div class="sm mute tr" style="margin-top:4px">09.30 ✓✓</div></div>'; };
 NT.muat = async function (kunci, aksi, data, force) {
-  if (NT[kunci] && !force) return; var r = await Api.call(aksi, data || {}); if (r.success) { NT[kunci] = r.data; Ui.safeRender(); } else Ui.toast(r.message || 'Gagal memuat data.', 'err');
+  var ck = 'nt_' + kunci, cached = K.cache && K.cache.get(ck);
+  if (!NT[kunci] && cached && cached.d) NT[kunci] = cached.d;
+  if (NT[kunci] && !force && K.cache && K.cache.fresh(ck, 60000)) return;
+  var prevH = NT[kunci] ? K.hash(JSON.stringify(NT[kunci])) : '';
+  var r = await Api.call(aksi, data || {});
+  if (r.success) {
+    NT[kunci] = r.data;
+    var nextH = K.cache ? K.cache.set(ck, r.data, S.boot && S.boot.versi) : '';
+    if (!prevH || prevH !== nextH || force) Ui.safeRender();
+  } else if (!NT[kunci]) Ui.toast(r.message || 'Gagal memuat data.', 'err');
 };
 NT.tunggu = function (judul) { return P.head(judul) + '<div class="card">' + Ui.skel(5, 54) + '</div>'; };
 
 Pages.notifikasi = function (parts) {
   var tab = parts[1] || 'alur';
-  if (V.nt.lastTab !== tab) { V.nt.lastTab = tab; NT.kontak = null; NT.log = null; NT.kontakKey = NT.logKey = ''; if (tab === 'blast') NT.blasts = null; }
+  V.nt.lastTab = tab;
+  if (!NT.cfg && K.cache) { var cc = K.cache.get('nt_cfg'); if (cc && cc.d) NT.cfg = cc.d; }
   var head = P.head('Notifikasi WhatsApp & Email CRM', 'Pengingat otomatis, pengumuman massal, dan pengelolaan kontak dalam satu tempat.');
   if (!NT.cfg) { NT.muat('cfg', 'notif.config'); return NT.tunggu('Notifikasi WhatsApp & Email CRM'); }
+  NT.muat('cfg', 'notif.config');
   var c = NT.cfg, tabs = '<div class="mb"><div class="tabs">' + NT_TAB.map(function (t) { return '<a href="#/notifikasi/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + ico(t[2], 16) + t[1] + '</a>'; }).join('') + '</div></div>';
   var status = '<div class="row wrap gap8 mb"><span class="badge ' + (c.waAktif ? 'b-ok' : 'b-gray') + '">WhatsApp: ' + (c.waAktif ? 'Aktif' : 'Mati') + '</span><span class="badge ' + (c.emailAktif ? 'b-ok' : 'b-gray') + '">Email: ' + (c.emailAktif ? 'Aktif' : 'Mati') + '</span><span class="badge ' + (c.trigger ? 'b-ok' : 'b-amb') + '">Pengirim otomatis: ' + (c.trigger ? 'Terpasang' : 'Belum') + '</span>' + (c.emailAktif ? '<span class="badge b-pri">Kuota email hari ini: ' + c.kuotaEmail + '</span>' : '') + '</div>';
   var body = tab === 'blast' ? Pages.ntBlast() : tab === 'log' ? Pages.ntLog() : tab === 'kontak' ? Pages.ntKontak() : tab === 'konfigurasi' ? Pages.ntKonfig() : Pages.ntAlur();
@@ -90,7 +101,8 @@ Acts.tplHapus = async function (el) {
 /* =================== BLAST WHATSAPP =================== */
 Pages.ntBlast = function () {
   var b = V.nt.bl, c = NT.cfg, S0 = S.boot;
-  if (!NT.blasts) { NT.muat('blasts', 'wa.blastList'); }
+  if (!NT.blasts && K.cache) { var cb = K.cache.get('nt_blasts'); if (cb && cb.d) NT.blasts = cb.d; }
+  NT.muat('blasts', 'wa.blastList');
   if (NT.blastIdsDariKontak) { b.ids = NT.blastIdsDariKontak; NT.blastIdsDariKontak = null; NT.aud = null; }
   var aud = NT.aud, nPilih = Object.keys(b.ids).length, batchCount = nPilih ? Math.ceil(nPilih / b.batch) : 0;
   var sasaran = '<section class="card"><div class="chead"><span class="ibox">' + ico('users') + '</span><h2 class="grow">1. Pilih Sasaran</h2></div><div class="g g2" style="gap:10px"><div class="fld"><label>Penerima</label><select class="sel" data-ch="blSet" data-k="role">' + Ui.opt([['peserta', 'Peserta'], ['ortu', 'Orang tua'], ['pengajar', 'Pengajar'], ['semua', 'Semua']], 0, 1, b.role) + '</select></div><div class="fld"><label>Jenjang</label><select class="sel" data-ch="blSet" data-k="jenjang_id">' + Ui.opt(S0.jenjang, 'id', 'nama', b.jenjang_id, 'Semua jenjang') + '</select></div><div class="fld"><label>Kelas</label><select class="sel" data-ch="blSet" data-k="kelas_id">' + Ui.opt(S0.kelas, 'id', 'nama', b.kelas_id, 'Semua kelas') + '</select></div><div class="fld"><label>Status nomor WA</label><select class="sel" data-ch="blSet" data-k="statusWA">' + Ui.opt([['Terdaftar', 'Terdaftar WhatsApp'], ['Belum dicek', 'Belum dicek'], ['Tidak Terdaftar', 'Tidak terdaftar']], 0, 1, b.statusWA, 'Semua status') + '</select></div></div><div class="row wrap gap8 mt16"><button class="btn" data-act="blMuat">' + ico('search', 16) + ' Muat penerima</button>' + (aud ? '<button class="btn soft" data-act="blCekWA">' + ico('circleCheck', 16) + ' Cek nomor WhatsApp</button>' : '') + '</div>' +
@@ -150,8 +162,19 @@ Acts.blRefresh = function () { NT.muat('blasts', 'wa.blastList', {}, true); };
 
 /* =================== LOG & ANTREAN =================== */
 Pages.ntLog = function () {
-  var f = V.nt.log;
-  if (!NT.log || NT.logKey !== JSON.stringify(f)) { NT.logKey = JSON.stringify(f); Api.call('notif.log', f).then(function (r) { if (r.success) { NT.log = r.data; Ui.safeRender(); } }); }
+  var f = V.nt.log, fKey = JSON.stringify(f), isDef = !f.status && !f.kanal && !f.event && !f.cari && f.halaman === 1;
+  if (isDef && !NT.log && K.cache) { var cl = K.cache.get('nt_log'); if (cl && cl.d) NT.log = cl.d; }
+  if (NT.logKey !== fKey || (isDef && (!NT.log || !K.cache.fresh('nt_log', 45000)))) {
+    NT.logKey = fKey;
+    var prevH = NT.log ? K.hash(JSON.stringify(NT.log)) : '';
+    Api.call('notif.log', f).then(function (r) {
+      if (r.success) {
+        NT.log = r.data;
+        var nh = isDef && K.cache ? K.cache.set('nt_log', r.data, S.boot && S.boot.versi) : K.hash(JSON.stringify(r.data));
+        if (!prevH || prevH !== nh) Ui.safeRender();
+      }
+    });
+  }
   var l = NT.log; if (!l) return '<div class="card">' + Ui.skel(5, 50) + '</div>';
   var k = l.kpi, evs = NT.cfg.alur.map(function (a) { return [a.event, a.label]; }).concat([['BLAST', 'Blast WhatsApp']]);
   var kpi = '<div class="g g4 m2 mb">' + [['Menunggu', k.menunggu, 'clock', ''], ['Terkirim', k.terkirim, 'circleCheck', 'ok'], ['Gagal', k.gagal, 'alert', 'amb'], ['Dibatalkan', k.batal, 'x', '']].map(function (x) { return '<div class="card stat"><div class="top2"><span class="ibox ' + x[3] + '">' + ico(x[2]) + '</span><div><div class="mute">' + x[0] + '</div><div class="num">' + x[1] + '</div></div></div></div>'; }).join('') + '</div>';
@@ -165,13 +188,24 @@ Acts.logQ = Ui.debounce(function (el) { V.nt.log.cari = el.value; V.nt.log.halam
 Acts.logF = function (el) { V.nt.log[el.dataset.k] = el.value; V.nt.log.halaman = 1; Ui.render(); };
 Acts.logPg = function (el) { V.nt.log.halaman = Number(el.dataset.p); Ui.render(); };
 Acts.logLihat = function (el) { var r = (NT.log.rows || []).find(function (x) { return x.id === el.dataset.id; }); if (!r) return; Ui.modal({ title: 'Isi Pesan', body: '<div class="sm mute">' + esc(r.kanal) + ' · ' + esc(r.nama) + ' · ' + esc(r.tujuan) + '</div>' + (r.subjek ? '<div class="b">' + esc(r.subjek) + '</div>' : '') + '<div class="pre" style="background:var(--bg);padding:12px;border-radius:12px">' + esc(r.pesan) + '</div>' + (r.respon ? '<div class="sm mute">Respon: ' + esc(r.respon) + '</div>' : ''), foot: '<button class="btn" data-act="modalX">Tutup</button>' }); };
-Acts.logProses = async function (el) { var r = await K.aksi('notif.proses', {}, { btn: el, toast: false }); if (r) { Ui.toast(r.message, 'ok'); NT.log = null; Ui.render(); } };
-Acts.logRetry = async function (el) { var d = el.dataset.id ? { ids: [el.dataset.id] } : {}; var r = await K.aksi('notif.retry', d, { btn: el, toast: false }); if (r) { Ui.toast(r.message, 'ok'); NT.log = null; Ui.render(); } };
+Acts.logProses = async function (el) { var r = await K.aksi('notif.proses', {}, { btn: el, toast: false }); if (r) { Ui.toast(r.message, 'ok'); K.cache.del('nt_log'); NT.logKey = ''; Ui.render(); } };
+Acts.logRetry = async function (el) { var d = el.dataset.id ? { ids: [el.dataset.id] } : {}; var r = await K.aksi('notif.retry', d, { btn: el, toast: false }); if (r) { Ui.toast(r.message, 'ok'); K.cache.del('nt_log'); NT.logKey = ''; Ui.render(); } };
 
 /* =================== KONTAK (CRM) =================== */
 Pages.ntKontak = function () {
-  var f = V.nt.kontak, sel = V.nt.sel;
-  if (!NT.kontak || NT.kontakKey !== JSON.stringify(f)) { NT.kontakKey = JSON.stringify(f); Api.call('kontak.list', f).then(function (r) { if (r.success) { NT.kontak = r.data; Ui.safeRender(); } }); }
+  var f = V.nt.kontak, sel = V.nt.sel, fKey = JSON.stringify(f), isDef = !f.cari && !f.role && !f.jenjang_id && !f.statusWA && !f.optOut && !f.masalah && f.halaman === 1;
+  if (isDef && !NT.kontak && K.cache) { var ck = K.cache.get('nt_kontak'); if (ck && ck.d) NT.kontak = ck.d; }
+  if (NT.kontakKey !== fKey || (isDef && (!NT.kontak || !K.cache.fresh('nt_kontak', 45000)))) {
+    NT.kontakKey = fKey;
+    var prevH = NT.kontak ? K.hash(JSON.stringify(NT.kontak)) : '';
+    Api.call('kontak.list', f).then(function (r) {
+      if (r.success) {
+        NT.kontak = r.data;
+        var nh = isDef && K.cache ? K.cache.set('nt_kontak', r.data, S.boot && S.boot.versi) : K.hash(JSON.stringify(r.data));
+        if (!prevH || prevH !== nh) Ui.safeRender();
+      }
+    });
+  }
   var d = NT.kontak; if (!d) return '<div class="card">' + Ui.skel(5, 50) + '</div>';
   var k = d.kpi, nSel = Object.keys(sel).length;
   var kpi = '<div class="g g4 m2 mb" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + [['Total kontak', k.total, 'users', ''], ['WA terdaftar', k.wa_terdaftar, 'circleCheck', 'ok'], ['Belum dicek', k.belum_cek, 'help', ''], ['Tidak terdaftar', k.wa_tidak, 'alert', 'amb'], ['Opt-out', k.opt_out, 'bell', ''], ['Tanpa kontak', k.tanpa_kontak, 'x', 'amb']].map(function (x) { return '<div class="card stat"><div class="top2" style="padding:14px"><span class="ibox ' + x[3] + '">' + ico(x[2], 18) + '</span><div><div class="mute sm">' + x[0] + '</div><div class="num" style="font-size:22px;line-height:28px">' + x[1] + '</div></div></div></div>'; }).join('') + '</div>';
@@ -190,9 +224,9 @@ Acts.ktPilihSemua = async function () { var r = await Api.call('kontak.list', Ob
 Acts.ktKosong = function () { V.nt.sel = {}; Ui.render(); };
 Acts.ktCek = async function (el) {
   var ids = Object.keys(V.nt.sel).slice(0, 50); Ui.sibuk(el, true, 'Mengecek...'); var r = await Api.call('wa.validate', { ids: ids }); Ui.sibuk(el, false);
-  if (!r.success) return Ui.toast(r.message, 'err'); Ui.toast(r.message, 'ok'); NT.kontak = null; Ui.render();
+  if (!r.success) return Ui.toast(r.message, 'err'); Ui.toast(r.message, 'ok'); K.cache.del('nt_kontak'); NT.kontakKey = ''; Ui.render();
 };
-Acts.ktOpt = async function (el) { var ids = Object.keys(V.nt.sel); var r = await K.aksi('kontak.optout', { ids: ids, nilai: el.dataset.v }, { btn: el, toast: false }); if (r) { Ui.toast(r.message, 'ok'); NT.kontak = null; Ui.render(); } };
+Acts.ktOpt = async function (el) { var ids = Object.keys(V.nt.sel); var r = await K.aksi('kontak.optout', { ids: ids, nilai: el.dataset.v }, { btn: el, toast: false }); if (r) { Ui.toast(r.message, 'ok'); K.cache.del('nt_kontak'); NT.kontakKey = ''; Ui.render(); } };
 Acts.ktBlast = function () { NT.blastIdsDariKontak = Object.assign({}, V.nt.sel); location.hash = '#/notifikasi/blast'; };
 Acts.ktCsv = function () { var d = NT.kontak; Ui.unduhBlob('kontak.csv', new Blob([Ui.toCsv(['Nama', 'Peran', 'Email', 'WhatsApp', 'Status WA', 'Opt-out', 'Jumlah pesan'], d.rows.map(function (u) { return [u.nama, u.role, u.email, u.no_wa, u.status_wa || (u.wa_valid ? 'Belum dicek' : 'Tanpa WA'), u.opt_out, u.pesan]; }))], { type: 'text/csv;charset=utf-8' })); };
 Acts.ktDetail = async function (el) {
@@ -236,14 +270,37 @@ Acts.ingatkan = async function (el) {
   if (!await Ui.konfirmasi('Kirim pengingat belajar ke ' + (ids.length > 1 ? ids.length + ' peserta pasif' : 'peserta ini') + ' (dan orang tuanya, sesuai pengaturan alur)?', 'Kirim pengingat', false, 'Ingatkan peserta')) return;
   var r = await K.aksi('notif.ingatkan', { ids: ids }, { btn: el, toast: false }); if (r) Ui.toast(r.message, 'ok');
 };
-NT.muatRingkas = function () { if (V.nRingkasReq === S.boot.versi) return; V.nRingkasReq = S.boot.versi; Api.call('notif.ringkas', {}).then(function (r) { if (r.success) { NT.ringkas = r.data; Ui.safeRender(); } }); };
+NT.muatRingkas = function () {
+  if (!NT.ringkas && K.cache) { var cr = K.cache.get('nt_ringkas'); if (cr && cr.d) NT.ringkas = cr.d; }
+  if (V.nRingkasReq === S.boot.versi && K.cache && K.cache.fresh('nt_ringkas', 60000)) return;
+  V.nRingkasReq = S.boot.versi;
+  var prevH = NT.ringkas ? K.hash(JSON.stringify(NT.ringkas)) : '';
+  Api.call('notif.ringkas', {}).then(function (r) {
+    if (r.success) {
+      NT.ringkas = r.data;
+      var nh = K.cache ? K.cache.set('nt_ringkas', r.data, S.boot.versi) : '';
+      if (!prevH || prevH !== nh) Ui.safeRender();
+    }
+  });
+};
 Pages.kartuNotif = function () {
   var n = NT.ringkas, off = !n || (!n.waAktif && !n.emailAktif);
   var bar = function (ico_, label, p) { return '<div style="margin-top:10px"><div class="row sp sm"><span class="row gap8">' + ico(ico_, 14) + ' ' + label + '</span><b>' + (p == null ? '-' : p + '%') + '</b></div><div class="bar' + (label === 'WhatsApp' ? ' ok' : '') + '"><i style="width:' + (p || 0) + '%"></i></div></div>'; };
   return '<section class="card"><div class="chead"><span class="ibox">' + ico('bell') + '</span><h2 class="grow">Performa Notifikasi</h2>' + (n && n.gagal ? '<span class="badge b-err">' + n.gagal + ' gagal</span>' : '') + '</div>' + (!n ? Ui.skel(2, 30) : off ? '<div class="callout info">' + ico('info', 18) + '<div class="sm">Notifikasi belum aktif. <a href="#/notifikasi/konfigurasi" style="text-decoration:underline">Atur sekarang</a>.</div></div>' : '<div class="sm mute">7 hari terakhir · ' + n.terkirim + ' terkirim · ' + n.menunggu + ' menunggu</div>' + bar('send', 'WhatsApp', n.persenWA) + bar('mail', 'Email', n.persenEmail)) + '<a class="btn gh sm mt16" href="#/notifikasi/log">Lihat log ' + ico('arrowR', 14) + '</a></section>';
 };
 Pages.riwayatNotif = function () {
-  if (!NT.riwayat && !NT.riwayatReq) { NT.riwayatReq = 1; Api.call('notif.riwayatSaya', {}).then(function (r) { if (r.success) { NT.riwayat = r.data; Ui.safeRender(); } }); }
+  if (!NT.riwayat && K.cache) { var cr = K.cache.get('nt_riwayat'); if (cr && cr.d) NT.riwayat = cr.d; }
+  if (!NT.riwayatReq || (K.cache && !K.cache.fresh('nt_riwayat', 60000))) {
+    NT.riwayatReq = 1;
+    var prevH = NT.riwayat ? K.hash(JSON.stringify(NT.riwayat)) : '';
+    Api.call('notif.riwayatSaya', {}).then(function (r) {
+      if (r.success) {
+        NT.riwayat = r.data;
+        var nh = K.cache ? K.cache.set('nt_riwayat', r.data, S.boot && S.boot.versi) : '';
+        if (!prevH || prevH !== nh) Ui.safeRender();
+      }
+    });
+  }
   var l = NT.riwayat;
   return '<section class="card"><div class="chead"><span class="ibox">' + ico('bell') + '</span><h2 class="grow">Riwayat Notifikasi</h2></div>' + (!l ? Ui.skel(2, 40) : l.length ? l.slice(0, 6).map(function (x) { return '<div class="lrow" style="align-items:flex-start"><span class="badge ' + (x.kanal === 'WA' ? 'b-ok' : 'b-pri') + '">' + (x.kanal === 'WA' ? 'WA' : 'Email') + '</span><div class="grow"><div class="t">' + esc(x.label) + '</div><div class="s">' + esc(Wkt.rel(x.waktu)) + '</div><div class="sm pre" style="color:var(--ink2);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(x.pesan) + '</div></div></div>'; }).join('') : Ui.empty('bell', 'Belum ada notifikasi untuk Anda.')) + '</section>';
 };

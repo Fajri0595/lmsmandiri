@@ -80,7 +80,7 @@
       document.title = K.namaApp(); V.dibuka = {}; if (window.NT) NT.reset();
       if (!location.hash || !boleh(parts()[0] || '')) location.hash = '#/';
       App.shell(); Ui.render(); Sync.start();
-      if (S.me.role === 'admin' || S.me.role === 'pengajar') setTimeout(function () { Sync.muatBerat(); }, 1200);
+      Sync.prefetch();
     },
     logout: function () { K.clear(); Sync.stop(); V = {}; if (window.NT) { NT.reset(); } location.hash = '#/'; App.showLogin(); },
 
