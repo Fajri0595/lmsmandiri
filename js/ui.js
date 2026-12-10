@@ -3,6 +3,8 @@
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /** Pastikan hanya tautan http:// atau https:// yang boleh masuk ke href/src (cegah javascript:/data: XSS). */
+  function safeUrl(u) { var s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : ''; }
 
   /* ---------- Waktu (string naif WIB 'yyyy-MM-dd HH:mm:ss', sama dengan server) ---------- */
   var Wkt = {
@@ -39,7 +41,9 @@
   var BADGE = {
     aktif: ['b-ok', 'Aktif'], akan_datang: ['b-pri', 'Akan Datang'], draf: ['b-gray', 'Draf'], selesai: ['b-ok', 'Selesai'], arsip: ['b-amb', 'Arsip'], nonaktif: ['b-gray', 'Nonaktif'],
     terbit: ['b-pri', 'Terbit'], terkumpul: ['b-ok', 'Terkumpul'], terlambat: ['b-err', 'Terlambat'], dinilai: ['b-pri', 'Dinilai'], revisi: ['b-amb', 'Perlu Revisi'],
-    terkunci: ['b-gray', 'Terkunci'], belum_buka: ['b-amb', 'Belum Dibuka'], dibuka: ['b-pri', 'Berjalan'], belum: ['b-gray', 'Belum Dikumpul']
+    terkunci: ['b-gray', 'Terkunci'], belum_buka: ['b-amb', 'Belum Dibuka'], dibuka: ['b-pri', 'Berjalan'], belum: ['b-gray', 'Belum Dikumpul'],
+    hadir: ['b-ok', 'Hadir'], izin: ['b-pri', 'Izin'], sakit: ['b-amb', 'Sakit'], alpa: ['b-err', 'Alpa'],
+    mengerjakan: ['b-pri', 'Sedang Dikerjakan'], menunggu_esai: ['b-amb', 'Menunggu Koreksi Esai'], lulus: ['b-ok', 'Lulus KKM'], belum_tuntas: ['b-amb', 'Belum Tuntas']
   };
   function badge(st, label) { var b = BADGE[st] || ['b-gray', st]; return '<span class="badge ' + b[0] + '">' + esc(label || b[1]) + '</span>'; }
   var ROLE_L = { admin: 'Admin', pengajar: 'Pengajar', peserta: 'Peserta', ortu: 'Orang Tua' };
@@ -91,12 +95,31 @@
     return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + R + '" fill="none" stroke="var(--chart-track)" stroke-width="10"/><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + R + '" fill="none" stroke="' + (ink || 'var(--pri)') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + v + ' ' + C + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/><text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" style="font-size:' + size / 4.2 + 'px;font-weight:700;fill:var(--ink)">' + Math.round(pct) + '%</text></svg>';
   }
 
-  /* ---------- Tooltip global ---------- */
+  /* ---------- Tooltip global (mouse + keyboard focus) ---------- */
   var tip = null;
+  function tampilTip(t, x, y) {
+    tip = tip || document.getElementById('tip');
+    if (!tip || !t) return;
+    tip.innerHTML = t.getAttribute('data-tip');
+    tip.hidden = false;
+    var w = tip.offsetWidth;
+    if (x + w > innerWidth - 8) x = Math.max(8, x - w - 20);
+    tip.style.left = Math.max(8, x) + 'px';
+    tip.style.top = Math.max(8, y) + 'px';
+  }
   document.addEventListener('mouseover', function (e) {
     var t = e.target.closest && e.target.closest('[data-tip]'); tip = tip || document.getElementById('tip');
-    if (!t) { tip.hidden = true; return; }
+    if (!t) { if (tip) tip.hidden = true; return; }
     tip.innerHTML = t.getAttribute('data-tip'); tip.hidden = false;
+  });
+  document.addEventListener('focusin', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) return;
+    var r = t.getBoundingClientRect();
+    tampilTip(t, r.left, r.bottom + 8);
+  });
+  document.addEventListener('focusout', function (e) {
+    if (e.target.closest && e.target.closest('[data-tip]')) sembunyiTip();
   });
   function sembunyiTip() { tip = tip || document.getElementById('tip'); if (tip) tip.hidden = true; }
   window.addEventListener('scroll', sembunyiTip, { passive: true }); window.addEventListener('hashchange', sembunyiTip);
@@ -114,17 +137,22 @@
     el.className = 'toast ' + (type || ''); el.innerHTML = ico(type === 'err' ? 'alert' : type === 'ok' ? 'circleCheck' : 'info', 18) + '<div>' + esc(msg) + '</div>';
     box.appendChild(el); setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 220); }, type === 'err' ? 6000 : 3200);
   }
-  var modalStack = 0, modalCloseT = null;
+  var modalCloseT = null;
   function reducedMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function modal(o) {
     var ov = document.getElementById('overlay');
     if (modalCloseT) { clearTimeout(modalCloseT); modalCloseT = null; }
+    // Jika menimpa modal yang masih terbuka, jalankan cleanup modal lama agar tidak ada memory/listener leak
+    if (ov.classList.contains('on') && Ui._onClose) {
+      var prevCb = Ui._onClose; Ui._onClose = null;
+      try { prevCb(); } catch (e) { }
+    }
     if (!ov.classList.contains('on')) Ui._ret = document.activeElement;   // kembalikan fokus ke pemicu saat ditutup
     ov.className = 'on' + (o.drawer ? ' drw' : '');
     if (o.locked) ov.dataset.locked = '1'; else delete ov.dataset.locked;
     if (o.tag) ov.dataset.tag = o.tag; else delete ov.dataset.tag;
     ov.innerHTML = '<div class="modal ' + (o.drawer ? 'drawer ' : '') + (o.locked ? 'modal-locked ' : '') + (o.size || '') + '" role="dialog" aria-modal="true" aria-labelledby="modal-judul"><div class="mh"><h2 id="modal-judul">' + esc(o.title) + '</h2>' + (o.locked ? '' : '<button class="iconbtn" data-act="modalX" aria-label="Tutup">' + ico('x') + '</button>') + '</div><div class="mb2">' + o.body + '</div>' + (o.foot ? '<div class="mf">' + o.foot + '</div>' : '') + '</div>';
-    modalStack++; Ui._onClose = o.onClose || null; if (Ui.a11y) Ui.a11y(ov);
+    Ui._onClose = o.onClose || null; if (Ui.a11y) Ui.a11y(ov);
     var f = ov.querySelector('input:not([type=hidden]),select,textarea'); if (f && !o.noFocus) setTimeout(function () { try { f.focus(); } catch (e) { } }, 30);
     return ov;
   }
@@ -164,7 +192,11 @@
   }
   function unduhBlob(nama, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
   function bacaFile(file) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1] || ''); }; r.onerror = function () { rej(new Error('Gagal membaca file')); }; r.readAsDataURL(file); }); }
-  function csvEsc(v) { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function csvEsc(v) {
+    v = v == null ? '' : String(v);
+    if (/^[=+@\t\r]/.test(v) || (/^-/.test(v) && !/^-\d+(\.\d+)?$/.test(v))) v = "'" + v;
+    return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
   function toCsv(head, rows) { return '\ufeff' + [head].concat(rows).map(function (r) { return r.map(csvEsc).join(','); }).join('\r\n'); }
   /** Parser CSV sederhana (koma/titik koma, kutip ganda). */
   function parseCsv(txt) {
@@ -262,7 +294,67 @@
     });
   }
 
-  window.Ui = { esc: esc, Wkt: Wkt, avatar: avatar, badge: badge, progress: progress, empty: empty, skel: skel, opt: opt, ukuran: ukuran, jenisIkon: jenisIkon, ROLE_L: ROLE_L,
+  /* ---------- Markdown Ringan Aman (Rich Text tanpa XSS) ---------- */
+  function mdInline(s) {
+    return s
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)"']+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  }
+  function md(teks) {
+    var raw = String(teks == null ? '' : teks).trim();
+    if (!raw) return '';
+    var lines = esc(raw).split(/\r?\n/), out = [], inUl = false, inOl = false;
+    var tutupList = function () {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+    };
+    lines.forEach(function (ln) {
+      var mH = ln.match(/^(#{1,3})\s+(.+)$/);
+      var mUl = ln.match(/^[-*]\s+(.+)$/);
+      var mOl = ln.match(/^\d+\.\s+(.+)$/);
+      var mQ = ln.match(/^&gt;\s?(.*)$/);
+      if (mH) {
+        tutupList();
+        var tag = mH[1].length === 1 ? 'h3' : 'h4';
+        out.push('<' + tag + ' class="md-h">' + mdInline(mH[2]) + '</' + tag + '>');
+      } else if (mUl) {
+        if (inOl) { out.push('</ol>'); inOl = false; }
+        if (!inUl) { out.push('<ul class="md-ul">'); inUl = true; }
+        out.push('<li>' + mdInline(mUl[1]) + '</li>');
+      } else if (mOl) {
+        if (inUl) { out.push('</ul>'); inUl = false; }
+        if (!inOl) { out.push('<ol class="md-ol">'); inOl = true; }
+        out.push('<li>' + mdInline(mOl[1]) + '</li>');
+      } else if (mQ) {
+        tutupList();
+        out.push('<blockquote class="md-q">' + mdInline(mQ[1]) + '</blockquote>');
+      } else if (!ln.trim()) {
+        tutupList();
+        out.push('<div class="md-sp"></div>');
+      } else {
+        tutupList();
+        out.push('<p class="md-p">' + mdInline(ln) + '</p>');
+      }
+    });
+    tutupList();
+    return '<div class="md-body">' + out.join('') + '</div>';
+  }
+  /** Bilah format ringan untuk textarea (Tebal, Miring, Kode, Judul, Daftar, Tautan). */
+  function mdBar(targetId) {
+    var btns = [
+      ['b', 'Tebal', '<b>B</b>'], ['i', 'Miring', '<i>I</i>'], ['code', 'Kode / Rumus', '&lt;/&gt;'],
+      ['h', 'Subjudul', 'H'], ['ul', 'Daftar poin', '• List'], ['ol', 'Daftar angka', '1. List'],
+      ['q', 'Kutipan', '❝'], ['link', 'Sisipkan tautan', '🔗']
+    ];
+    return '<div class="md-bar" role="toolbar" aria-label="Format teks">' + btns.map(function (b) {
+      return '<button type="button" class="md-btn" data-act="mdFmt" data-t="' + esc(targetId) + '" data-k="' + b[0] + '" title="' + b[1] + '" aria-label="' + b[1] + '">' + b[2] + '</button>';
+    }).join('') + '</div>';
+  }
+
+  window.Ui = { esc: esc, safeUrl: safeUrl, md: md, mdBar: mdBar, Wkt: Wkt, avatar: avatar, badge: badge, progress: progress, empty: empty, skel: skel, opt: opt, ukuran: ukuran, jenisIkon: jenisIkon, ROLE_L: ROLE_L,
     areaChart: areaChart, barChart: barChart, donut: donut, ring: ring, toast: toast, modal: modal, closeModal: closeModal, isModalOpen: isModalOpen, konfirmasi: konfirmasi, sibuk: sibuk,
     unduhBase64: unduhBase64, unduhBlob: unduhBlob, bacaFile: bacaFile, toCsv: toCsv, parseCsv: parseCsv, unduhExcel: unduhExcel, cetakPdf: cetakPdf, pager: pager, slice: slice, debounce: debounce, a11y: a11y, pw: pw, pin: pin, th: th, sortBy: sortBy };
   window.esc = esc; window.Wkt = Wkt;

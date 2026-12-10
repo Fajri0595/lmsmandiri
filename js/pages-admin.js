@@ -53,10 +53,13 @@ Pages.pesertaProfilBody = function (id) {
   var avgProg = progRows && progRows.length ? Math.round(progRows.reduce(function (s, r) { return s + (r.persen || 0); }, 0) / progRows.length) + '%' : (progRows ? '-' : '...');
   var nilaiArr = kmpRows ? kmpRows.filter(function (r) { return r.status === 'dinilai' && r.nilai != null; }) : null;
   var avgNilai = nilaiArr ? (nilaiArr.length ? Math.round(nilaiArr.reduce(function (s, r) { return s + Number(r.nilai); }, 0) / nilaiArr.length) + '/100' : '-') : '...';
+  var presRows = S.lap && S.lap.presensi ? S.lap.presensi.filter(function (r) { return r.peserta_id === id && r.total > 0; }) : null;
+  var avgPres = presRows ? (presRows.length ? Math.round(presRows.reduce(function (s, r) { return s + r.persen; }, 0) / presRows.length) + '%' : '-') : '...';
 
-  var kpis = '<div class="pprof-kpis">' +
-    '<div class="pprof-kpi"><span class="sm mute">Kelas diikuti</span><b>' + kids.length + '</b></div>' +
-    '<div class="pprof-kpi"><span class="sm mute">Rata progres</span><b>' + avgProg + '</b></div>' +
+  var kpis = '<div class="pprof-kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' +
+    '<div class="pprof-kpi"><span class="sm mute">Kelas</span><b>' + kids.length + '</b></div>' +
+    '<div class="pprof-kpi"><span class="sm mute">Progres</span><b>' + avgProg + '</b></div>' +
+    '<div class="pprof-kpi"><span class="sm mute">Kehadiran</span><b>' + avgPres + '</b></div>' +
     '<div class="pprof-kpi"><span class="sm mute">Rata nilai</span><b>' + avgNilai + '</b></div>' +
   '</div>';
 
@@ -115,11 +118,17 @@ Acts.userForm = function (el) {
     '<div class="g g2" style="gap:12px"><div class="fld"><label>Peran *</label><select class="sel" id="uf-role" data-ch="ufRole"' + (self ? ' disabled' : '') + '>' + Ui.opt([['peserta', 'Peserta'], ['pengajar', 'Pengajar'], ['ortu', 'Orang Tua'], ['admin', 'Admin']], 0, 1, u.role) + '</select></div><div class="fld"><label>Jenjang</label><select class="sel" id="uf-jenjang">' + Ui.opt(b.jenjang, 'id', 'nama', u.jenjang_id, 'Tidak ada') + '</select></div></div>' +
     '<div class="fld"><label>Nomor WhatsApp</label><input class="inp" id="uf-wa" value="' + esc(u.no_wa || '') + '" placeholder="08xxxxxxxxxx" inputmode="tel"></div>' +
     '<div class="fld" id="uf-ortu-w"' + (u.role === 'peserta' ? '' : ' hidden') + '><label id="uf-ortu-l">Orang tua / wali</label>' + (ortu.length ? '<div class="chips" id="uf-ortu" role="group" aria-labelledby="uf-ortu-l">' + ortu.map(function (o) { var on = String(u.ortu_id || '').split(',').indexOf(o.id) > -1; return '<button type="button" class="chip ' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-act="ufOrtu" data-id="' + esc(o.id) + '">' + esc(o.nama) + '</button>'; }).join('') + '</div>' : '<span class="mute sm">Belum ada akun Orang Tua. Buat dulu dengan peran Orang Tua.</span>') + '<span class="hint">Satu peserta boleh punya lebih dari satu orang tua/wali. Orang tua hanya bisa melihat (tidak mengubah).</span></div>' +
-    (id ? '' : '<div class="callout info">' + ico('info', 18) + '<div>PIN awal (6 digit angka) dibuat otomatis dan hanya tampil sekali setelah disimpan.</div></div>');
+    (id ? '' : '<div class="callout info">' + ico('info', 18) + '<div id="uf-kred-hint">' + (u.role === 'admin' || u.role === 'pengajar' ? 'Kata sandi awal (10 karakter huruf + angka) dibuat otomatis dan hanya tampil sekali setelah disimpan.' : 'PIN awal (6 digit angka) dibuat otomatis dan hanya tampil sekali setelah disimpan.') + '</div></div>');
   Ui.modal({ title: id ? 'Ubah Pengguna' : 'Tambah Pengguna', drawer: true, body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="userSimpan" data-id="' + esc(id || '') + '">Simpan</button>' });
 };
 Acts.ufOrtu = function (el) { el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); };
-Acts.ufRole = function (el) { document.getElementById('uf-ortu-w').hidden = el.value !== 'peserta'; };
+Acts.ufRole = function (el) {
+  document.getElementById('uf-ortu-w').hidden = el.value !== 'peserta';
+  var h = document.getElementById('uf-kred-hint');
+  if (h) h.textContent = (el.value === 'admin' || el.value === 'pengajar')
+    ? 'Kata sandi awal (10 karakter huruf + angka) dibuat otomatis dan hanya tampil sekali setelah disimpan.'
+    : 'PIN awal (6 digit angka) dibuat otomatis dan hanya tampil sekali setelah disimpan.';
+};
 Acts.userSimpan = async function (el) {
   var id = el.dataset.id, b = S.boot, role = F('uf-role') || (b.users.find(function (x) { return x.id === id; }) || {}).role;
   var data = { id: id || undefined, nama: F('uf-nama').trim(), email: F('uf-email').trim(), role: role, jenjang_id: F('uf-jenjang'), no_wa: F('uf-wa'), ortu_ids: Array.prototype.map.call(document.querySelectorAll('#uf-ortu .chip.on'), function (c) { return c.dataset.id; }) };
@@ -128,16 +137,18 @@ Acts.userSimpan = async function (el) {
   var r = await K.aksi('user.simpan', data, { btn: el, toast: !!id }); if (!r) return;
   if (id) b.users = b.users.map(function (x) { return x.id === id ? r.data.user : x; }); else b.users.push(r.data.user);
   K.dirty(); K.save(); Ui.closeModal(); Ui.render();
-  if (r.data.kode) Pages.tampilKode(r.data.user.nama, r.data.user.email, r.data.kode);
+  if (r.data.kode) Pages.tampilKode(r.data.user.nama, r.data.user.email, r.data.kode, r.data.user.role);
 };
-Pages.tampilKode = function (nama, email, kode) {
-  Ui.modal({ title: 'PIN Login Pengguna', body: '<p>Berikan PIN 6 digit ini kepada <b>' + esc(nama) + '</b> (' + esc(email) + '). PIN <b>hanya tampil sekali</b> dan tidak bisa dilihat lagi.</p><div class="kode" id="kode-teks">' + esc(kode) + '</div><div class="callout">' + ico('alert', 18) + '<div>Sarankan pengguna mengganti PIN ini di menu Profil setelah masuk pertama kali.</div></div>', foot: '<button class="btn sec" data-act="salin" data-t="' + esc(kode) + '">' + ico('copy', 16) + ' Salin PIN</button><button class="btn" data-act="modalX">Selesai</button>' });
+Pages.tampilKode = function (nama, email, kode, role) {
+  var kuat = role === 'admin' || role === 'pengajar', lbl = kuat ? 'Kata Sandi' : 'PIN';
+  Ui.modal({ title: lbl + ' Login Pengguna', body: '<p>Berikan ' + (kuat ? 'kata sandi' : 'PIN 6 digit') + ' ini kepada <b>' + esc(nama) + '</b> (' + esc(email) + '). ' + lbl + ' <b>hanya tampil sekali</b> dan tidak bisa dilihat lagi.</p><div class="kode" id="kode-teks">' + esc(kode) + '</div><div class="callout">' + ico('alert', 18) + '<div>Sarankan pengguna mengganti ' + lbl.toLowerCase() + ' ini di menu Profil setelah masuk pertama kali.</div></div>', foot: '<button class="btn sec" data-act="salin" data-t="' + esc(kode) + '">' + ico('copy', 16) + ' Salin ' + lbl + '</button><button class="btn" data-act="modalX">Selesai</button>' });
 };
 Acts.salin = function (el) { try { navigator.clipboard.writeText(el.dataset.t); Ui.toast('Tersalin.', 'ok'); } catch (e) { var r = document.createRange(); r.selectNodeContents(document.getElementById('kode-teks')); getSelection().removeAllRanges(); getSelection().addRange(r); Ui.toast('Tekan Ctrl+C untuk menyalin.', 'warn'); } };
 Acts.userReset = async function (el) {
   var u = S.boot.users.find(function (x) { return x.id === el.dataset.id; });
-  if (!await Ui.konfirmasi('Buat PIN 6 digit baru untuk ' + u.nama + '? PIN lama tidak berlaku lagi dan semua perangkatnya dikeluarkan.', 'Buat PIN baru')) return;
-  var r = await K.aksi('user.resetKode', { id: u.id }, { toast: false }); if (r) Pages.tampilKode(u.nama, u.email, r.data.kode);
+  var kuat = u.role === 'admin' || u.role === 'pengajar', lbl = kuat ? 'kata sandi' : 'PIN 6 digit';
+  if (!await Ui.konfirmasi('Buat ' + lbl + ' baru untuk ' + u.nama + '? Akses lama tidak berlaku lagi dan semua perangkatnya dikeluarkan.', 'Buat baru')) return;
+  var r = await K.aksi('user.resetKode', { id: u.id }, { toast: false }); if (r) Pages.tampilKode(u.nama, u.email, r.data.kode, u.role);
 };
 Acts.userStatus = async function (el) {
   var b = S.boot, u = b.users.find(function (x) { return x.id === el.dataset.id; }), baru = u.status === 'aktif' ? 'nonaktif' : 'aktif';
@@ -185,7 +196,7 @@ Pages.pengaturan = function () {
     '<div class="g g2"><section class="card"><div class="chead"><span class="ibox">' + ico('settings') + '</span><h2 class="grow">Umum</h2></div><div class="col"><div class="fld"><label>Nama aplikasi</label><input class="inp" id="st-nama" value="' + esc(a.NAMA_APP) + '" maxlength="60"></div><div class="fld"><label>Nama lembaga / program</label><input class="inp" id="st-inst" value="' + esc(a.INSTANSI || '') + '" maxlength="80"></div><div class="fld"><label>Peserta dianggap pasif setelah (hari)</label><input type="number" min="1" max="90" class="inp" id="st-hari" value="' + esc(a.HARI_PASIF) + '"></div></div></section>' +
     '<section class="card"><div class="chead"><span class="ibox amb">' + ico('upload') + '</span><h2 class="grow">Aturan File Tugas</h2></div><div class="col"><div class="fld"><label>Batas ukuran bawaan (MB, maks 10)</label><input type="number" min="1" max="10" class="inp" id="st-mb" value="' + esc(a.MAKS_MB_BAWAAN) + '"><span class="hint">Batas 10 MB berasal dari ketentuan Apps Script. File lebih besar dikumpulkan lewat tautan Drive.</span></div><div class="fld"><label>Format bawaan (pisahkan koma)</label><input class="inp" id="st-fmt" value="' + esc(a.FORMAT_BAWAAN) + '"></div></div></section></div>' +
     '<div class="row mt24"><button class="btn" data-act="setSimpan">' + ico('check', 16) + ' Simpan pengaturan</button></div>' +
-    Pages.jenjangCard() + '<section class="card mt24"><div class="chead"><span class="ibox">' + ico('info') + '</span><h2 class="grow">Informasi Sistem</h2></div><div class="g g3 sm"><div><div class="mute">Versi data</div><div class="b trunc">' + esc(String(S.boot.versi || '-').slice(-8)) + '</div></div><div><div class="mute">Sinkronisasi</div><div class="b">Otomatis tiap ' + (CFG.POLL_DETIK || 45) + ' detik</div></div><div><div class="mute">Notifikasi WA & Email</div><div class="b">Aktif (v1.2.0)</div></div></div></section>';
+    Pages.jenjangCard() + '<section class="card mt24"><div class="chead"><span class="ibox">' + ico('info') + '</span><h2 class="grow">Informasi Sistem</h2></div><div class="g g3 sm"><div><div class="mute">Versi data</div><div class="b trunc">' + esc(String(S.boot.versi || '-').slice(-8)) + '</div></div><div><div class="mute">Sinkronisasi</div><div class="b">Otomatis tiap ' + (CFG.POLL_DETIK || 45) + ' detik</div></div><div><div class="mute">Versi Aplikasi</div><div class="b">LMS TERPADU v1.3.0</div></div></div></section>';
 };
 var MODE_J = { sd: 'SD · ramah anak', standar: 'SMP/SMA · dinamis', dewasa: 'Mahasiswa/Umum · ringkas' };
 Pages.jenjangCard = function () {
@@ -225,7 +236,11 @@ Pages.profil = function () {
   var info = '<section class="card"><div class="row" style="margin-bottom:16px">' + Ui.avatar(u.nama, 'l') + '<div><h2>' + esc(u.nama) + '</h2><span class="pill">' + esc(Ui.ROLE_L[u.role]) + '</span></div></div>' +
     (dar ? '' : '<div class="col" style="gap:12px"><div class="fld"><label>Nama lengkap</label><input class="inp" id="pf-nama" maxlength="80" value="' + esc(u.nama) + '" autocomplete="name"></div><div class="fld"><label>Nomor WhatsApp</label><input class="inp" id="pf-wa" inputmode="tel" value="' + esc(u.no_wa || '') + '" placeholder="08xxxxxxxxxx" autocomplete="tel"><span class="hint">10-15 digit. Dipakai untuk pengingat belajar lewat WhatsApp.</span></div><button class="btn" data-act="profilSimpan" style="align-self:flex-start">' + ico('check', 16) + ' Simpan profil</button></div>') +
     (dar ? '' : '<div class="row sp" style="margin-top:16px;gap:12px"><div><div class="b">Terima pengingat & info belajar</div><div class="sm mute">Lewat WhatsApp/Email. Pesan penting seperti nilai tetap dikirim.</div></div>' + NT.sw(u.opt_out !== 'YA', 'profilOpt', '', 'Terima pengingat dan info belajar') + '</div>') + '<div class="col sm" style="gap:10px;margin-top:16px"><div class="row sp"><span class="mute">Email</span><b>' + esc(u.email) + '</b></div>' + (u.role !== 'admin' ? '<div class="row sp"><span class="mute">Jenjang</span><b>' + esc(jn) + '</b></div>' : '') + '</div><div class="row wrap mt24" style="gap:10px"><button class="btn sec" data-act="logout">' + ico('logout', 16) + ' Keluar</button><button class="btn gh" data-act="keluarSemua">Keluar dari semua perangkat</button></div></section>';
-  var kode = dar ? '<section class="card"><div class="callout">' + ico('alert', 18) + '<div>Anda masuk dengan akses darurat. Buat akun admin biasa di menu Pengguna, lalu gunakan akun itu.</div></div></section>' : '<section class="card"><div class="chead"><span class="ibox">' + ico('key') + '</span><h2 class="grow">Ganti PIN</h2></div><div class="col"><div class="fld"><label>PIN saat ini</label>' + Ui.pin('pw-lama', 'Masukkan PIN saat ini', 'current-password', 16) + '</div><div class="fld"><label>PIN baru (6 digit)</label>' + Ui.pin('pw-baru', '6 digit angka', 'new-password', 6) + '<span class="hint">Masukkan 6 digit angka. Perangkat lain akan otomatis keluar.</span></div><div class="fld"><label>Ulangi PIN baru</label>' + Ui.pin('pw-ulang', 'Ulangi 6 digit PIN baru', 'new-password', 6) + '</div><button class="btn" data-act="gantiKode">Simpan PIN baru</button></div></section>';
+  var kuat = u.role === 'admin' || u.role === 'pengajar';
+  var kode = dar ? '<section class="card"><div class="callout">' + ico('alert', 18) + '<div>Anda masuk dengan akses darurat. Buat akun admin biasa di menu Pengguna, lalu gunakan akun itu.</div></div></section>'
+    : (kuat
+      ? '<section class="card"><div class="chead"><span class="ibox">' + ico('key') + '</span><h2 class="grow">Ganti Kata Sandi</h2></div><div class="col"><div class="fld"><label>Kata sandi / PIN saat ini</label>' + Ui.pw('pw-lama', 'Masukkan kata sandi atau PIN saat ini', 'current-password') + '</div><div class="fld"><label>Kata sandi baru</label>' + Ui.pw('pw-baru', 'Minimal 8 karakter (huruf + angka)', 'new-password') + '<span class="hint">Minimal 8 karakter dengan kombinasi huruf dan angka. Perangkat lain akan otomatis keluar.</span></div><div class="fld"><label>Ulangi kata sandi baru</label>' + Ui.pw('pw-ulang', 'Ulangi kata sandi baru', 'new-password') + '</div><button class="btn" data-act="gantiKode">Simpan kata sandi baru</button></div></section>'
+      : '<section class="card"><div class="chead"><span class="ibox">' + ico('key') + '</span><h2 class="grow">Ganti PIN</h2></div><div class="col"><div class="fld"><label>PIN saat ini</label>' + Ui.pin('pw-lama', 'Masukkan PIN saat ini', 'current-password', 16) + '</div><div class="fld"><label>PIN baru (6 digit)</label>' + Ui.pin('pw-baru', '6 digit angka', 'new-password', 6) + '<span class="hint">Masukkan 6 digit angka. Perangkat lain akan otomatis keluar.</span></div><div class="fld"><label>Ulangi PIN baru</label>' + Ui.pin('pw-ulang', 'Ulangi 6 digit PIN baru', 'new-password', 6) + '</div><button class="btn" data-act="gantiKode">Simpan PIN baru</button></div></section>');
   return P.head('Profil', 'Kelola akun dan keamanan Anda.') + '<div class="g g2">' + info + kode + '</div>';
 };
 Acts.profilSimpan = async function (el) {
@@ -241,10 +256,64 @@ Acts.profilOpt = function () {
 };
 Acts.gantiKode = async function (el) {
   var lama = F('pw-lama').trim(), baru = F('pw-baru').trim(), ulang = F('pw-ulang').trim();
-  if (!lama) return Ui.toast('Isi PIN saat ini.', 'err');
-  if (!/^\d{6}$/.test(baru)) return Ui.toast('PIN baru harus terdiri dari 6 digit angka.', 'err');
-  if (baru !== ulang) return Ui.toast('Pengulangan PIN baru tidak sama.', 'err');
+  var kuat = S.me && (S.me.role === 'admin' || S.me.role === 'pengajar');
+  if (!lama) return Ui.toast(kuat ? 'Isi kata sandi / PIN saat ini.' : 'Isi PIN saat ini.', 'err');
+  if (kuat) {
+    if (baru.length < 8 || baru.length > 64 || !/[A-Za-z]/.test(baru) || !/\d/.test(baru)) return Ui.toast('Kata sandi baru minimal 8 karakter dan wajib kombinasi huruf serta angka.', 'err');
+  } else {
+    if (!/^\d{6}$/.test(baru)) return Ui.toast('PIN baru harus terdiri dari 6 digit angka.', 'err');
+  }
+  if (baru !== ulang) return Ui.toast(kuat ? 'Pengulangan kata sandi baru tidak sama.' : 'Pengulangan PIN baru tidak sama.', 'err');
   var r = await K.aksi('auth.gantiKode', { lama: lama, baru: baru }, { btn: el, ok: function (d) { if (d && d.token) { Api.token = d.token; } } });
   if (r) ['pw-lama', 'pw-baru', 'pw-ulang'].forEach(function (i) { document.getElementById(i).value = ''; });
 };
 Acts.keluarSemua = async function () { if (!await Ui.konfirmasi('Keluarkan akun ini dari semua perangkat, termasuk perangkat ini?', 'Keluarkan semua')) return; await Api.call('auth.keluarSemua', {}, { write: true }); Acts.logout(); };
+
+/* =================== LOG AUDIT (ADMIN) =================== */
+Pages.auditTbl = function (d) {
+  if (!d) return '<div style="padding:16px">' + Ui.skel(5, 44) + '</div>';
+  if (!d.rows || !d.rows.length) return Ui.empty('shield', 'Tidak ada catatan audit untuk filter ini.');
+  return '<div class="tw"><table class="tbl"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th class="hide-m">Entitas</th><th class="hide-m">Detail</th></tr></thead><tbody>' + d.rows.map(function (r) {
+    var cls = /GAGAL|LOCKED|HAPUS/.test(r.aksi) ? 'b-err' : /OTP|RESET|GANTI|DARURAT/.test(r.aksi) ? 'b-amb' : 'b-pri';
+    return '<tr><td class="sm" style="white-space:nowrap">' + esc(Wkt.fmt(r.waktu)) + '</td><td class="sm b">' + esc(r.pengguna || '-') + '</td><td><span class="badge ' + cls + '">' + esc(r.aksi) + '</span></td><td class="hide-m sm">' + esc(r.entitas || '-') + '</td><td class="hide-m sm mute trunc" style="max-width:260px" title="' + esc(r.detail || '') + '">' + esc(r.detail || '-') + '</td></tr>';
+  }).join('') + '</tbody></table></div>' + Ui.pager(d.total, d.halaman, d.per, 'audPg');
+};
+Pages.auditMuat = function (parsial) {
+  var f = V.aud, fKey = JSON.stringify(f);
+  V.audKey = fKey;
+  Api.call('audit.list', f).then(function (r) {
+    if (!r.success || V.audKey !== fKey) return;
+    V.audData = r.data;
+    if (parsial) {
+      var tb = document.getElementById('aud-tbl');
+      if (tb) { tb.innerHTML = Pages.auditTbl(V.audData); return; }
+    }
+    Ui.safeRender();
+  });
+};
+Pages.auditLog = function () {
+  if (S.me.role !== 'admin') { location.hash = '#/'; return ''; }
+  V.aud = V.aud || { cari: '', aksi: '', dari: '', sampai: '', halaman: 1 };
+  var f = V.aud, fKey = JSON.stringify(f);
+  if (V.audKey !== fKey || !V.audData) Pages.auditMuat(false);
+  var d = V.audData, aksiList = (d && d.daftarAksi) || [];
+  var head = P.head('Log Audit', 'Rekam jejak keamanan dan aktivitas administratif secara kronologis.', '<button type="button" class="btn sec" data-act="audExp" data-f="xlsx">' + ico('download', 16) + ' Excel</button><button type="button" class="btn sec" data-act="audExp" data-f="pdf">' + ico('filetext', 16) + ' PDF</button>');
+  var bar = '<div class="toolbar"><div class="iw grow" style="min-width:180px"><span>' + ico('search', 16) + '</span><input class="inp sm" style="width:100%;padding-left:38px" placeholder="Cari pengguna, entitas, atau detail" aria-label="Cari log audit" value="' + esc(f.cari) + '" data-in="audQ"></div>' +
+    '<select class="sel sm" aria-label="Filter aksi" data-ch="audF" data-k="aksi">' + Ui.opt(aksiList.map(function (a) { return [a, a]; }), 0, 1, f.aksi, 'Semua aksi') + '</select>' +
+    '<label class="row gap8 sm">Dari <input type="date" class="inp sm" value="' + esc(f.dari) + '" data-ch="audF" data-k="dari"></label>' +
+    '<label class="row gap8 sm">Sampai <input type="date" class="inp sm" value="' + esc(f.sampai) + '" data-ch="audF" data-k="sampai"></label>' +
+    '<button type="button" class="btn soft sm" data-act="audRef">' + ico('refresh', 14) + ' Segarkan</button></div>';
+  return head + '<section class="card flush">' + bar + '<div id="aud-tbl">' + Pages.auditTbl(d) + '</div></section>';
+};
+Acts.audQ = Ui.debounce(function (el) { V.aud.cari = el.value; V.aud.halaman = 1; Pages.auditMuat(true); }, 250);
+Acts.audF = function (el) { V.aud[el.dataset.k] = el.value; V.aud.halaman = 1; Ui.render(); };
+Acts.audPg = function (el) { V.aud.halaman = Number(el.dataset.p); Pages.auditMuat(true); };
+Acts.audRef = function () { V.audKey = ''; Pages.auditMuat(false); };
+Acts.audExp = async function (el) {
+  Ui.sibuk(el, true, 'Menyiapkan...');
+  var r = await Api.call('audit.list', Object.assign({}, V.aud, { ekspor: true }));
+  Ui.sibuk(el, false);
+  var rows = (r && r.success && r.data && r.data.rows ? r.data.rows : []).map(function (x) { return [Wkt.fmt(x.waktu), x.pengguna, x.aksi, x.entitas, x.detail]; });
+  var head = ['Waktu', 'Pengguna', 'Aksi', 'Entitas', 'Detail'];
+  if (el.dataset.f === 'pdf') Ui.cetakPdf('Log Audit LMS', head, rows); else Ui.unduhExcel('log-audit-lms', head, rows);
+};

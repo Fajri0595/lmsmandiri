@@ -1,7 +1,6 @@
 /** api.js: Klien REST PRO ke Google Apps Script (gas-instant-ux-pro + gas-scale-turbo).
  *  - Dedupe baca in-flight + write-epoch (cegah data basi setelah simpan).
  *  - Idempotensi reqId untuk aksi tulis (aman retry saat jaringan HP putus-sambung).
- *  - Auto-batcher (Api.q) menggabungkan panggilan baca paralel dalam 1 tik menjadi 1 POST batch.
  *  - Pengukur performa Perf.table() & Perf.summary() di console. */
 (function () {
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -48,52 +47,6 @@
     }
   };
 
-  /* ---------- Auto-Batcher Panggilan Baca (Bagian 4.3) ---------- */
-  var Batcher = {
-    q: null,
-    add: function (action, data) {
-      var self = this;
-      return new Promise(function (resolve) {
-        if (!self.q) { self.q = []; setTimeout(function () { self.flush(); }, 0); }
-        self.q.push({ action: action, data: data || {}, resolve: resolve });
-      });
-    },
-    flush: function () {
-      var list = this.q || []; this.q = null;
-      if (!list.length) return;
-      if (list.length === 1) {
-        Api.call(list[0].action, list[0].data).then(list[0].resolve);
-        return;
-      }
-      // Gabungkan panggilan identik dalam 1 batch (maks 10 per chunk)
-      var uniq = [], byKey = {};
-      list.forEach(function (it) {
-        var k = it.action + '|' + JSON.stringify(it.data);
-        if (!byKey[k]) { byKey[k] = { action: it.action, data: it.data, cbs: [] }; uniq.push(byKey[k]); }
-        byKey[k].cbs.push(it.resolve);
-      });
-      for (var i = 0; i < uniq.length; i += 10) {
-        (function (chunk) {
-          if (chunk.length === 1) {
-            Api.call(chunk[0].action, chunk[0].data).then(function (r) { chunk[0].cbs.forEach(function (fn) { fn(r); }); });
-            return;
-          }
-          Api.call('batch', { calls: chunk.map(function (c) { return { action: c.action, data: c.data }; }) }).then(function (r) {
-            if (r && r.success && Array.isArray(r.data)) {
-              chunk.forEach(function (c, idx) {
-                var res = r.data[idx] || { success: false, message: 'Gagal memuat data.' };
-                c.cbs.forEach(function (fn) { fn(res); });
-              });
-            } else {
-              var err = r || { success: false, message: 'Gagal memuat data.' };
-              chunk.forEach(function (c) { c.cbs.forEach(function (fn) { fn(err); }); });
-            }
-          });
-        })(uniq.slice(i, i + 10));
-      }
-    }
-  };
-
   var Api = {
     token: null,
     onAuth: null,
@@ -110,7 +63,6 @@
       } catch (e) { }
       try { fetch(CFG.API_URL + '?w=' + encodeURIComponent(scope), { mode: 'no-cors', cache: 'no-store' }).catch(function () { }); } catch (e) { }
     },
-    q: function (action, data) { return Batcher.add(action, data); },
     call: function (action, data, o) {
       o = o || {};
       var self = this;

@@ -2,7 +2,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var MENU = {
-    admin: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['pengguna', '#/pengguna', 'Pengguna', 'users'], ['notifikasi', '#/notifikasi', 'Notifikasi', 'bell'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['pengaturan', '#/pengaturan', 'Pengaturan', 'settings'], ['profil', '#/profil', 'Profil', 'user']],
+    admin: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['pengguna', '#/pengguna', 'Pengguna', 'users'], ['notifikasi', '#/notifikasi', 'Notifikasi', 'bell'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['audit', '#/audit', 'Log Audit', 'shield'], ['pengaturan', '#/pengaturan', 'Pengaturan', 'settings'], ['profil', '#/profil', 'Profil', 'user']],
     pengajar: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['pengumuman', '#/pengumuman', 'Pengumuman', 'bell'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['profil', '#/profil', 'Profil', 'user']],
     peserta: [['dashboard', '#/', 'Beranda', 'dashboard'], ['kelas', '#/kelas', 'Kelas Saya', 'school'], ['tugas', '#/tugas', 'Tugas & Nilai', 'clipboard'], ['profil', '#/profil', 'Profil', 'user']],
     ortu: [['dashboard', '#/', 'Beranda', 'dashboard'], ['kelas', '#/kelas', 'Kelas Anak', 'school'], ['tugas', '#/tugas', 'Tugas & Nilai', 'clipboard'], ['profil', '#/profil', 'Profil', 'user']]
@@ -45,8 +45,8 @@
             '<h2 class="login-title" id="lf-title">Masuk ke Akun Anda</h2>' +
             '<div id="lf-std">' +
               '<div class="fld"><label for="lf-email">Alamat Email</label><div class="iw"><span>' + ico('mail', 18) + '</span><input class="inp" id="lf-email" type="email" autocomplete="username" inputmode="email" placeholder="Masukkan email Anda"></div></div>' +
-              '<div class="fld mt16"><label for="lf-kode">PIN (6 digit)</label>' + Ui.pin('lf-kode', 'Masukkan 6 digit PIN', 'current-password', 16) + '</div>' +
-              '<div class="login-aux"><button type="button" class="login-link" data-act="loginBantuan">Butuh bantuan masuk?</button></div>' +
+              '<div class="fld mt16"><label for="lf-kode">PIN / Kata Sandi</label>' + Ui.pw('lf-kode', 'Masukkan PIN atau kata sandi', 'current-password') + '</div>' +
+              '<div class="login-aux" style="justify-content:space-between"><button type="button" class="login-link" data-act="loginLupa">Lupa PIN / Kata Sandi?</button><button type="button" class="login-link" data-act="loginBantuan">Butuh bantuan masuk?</button></div>' +
             '</div>' +
             '<div id="lf-dar" hidden>' +
               '<div class="callout mb">' + ico('alert', 18) + '<div>Akses darurat hanya untuk pemulihan apabila akun admin utama tidak dapat masuk.</div></div>' +
@@ -67,12 +67,13 @@
       var dar = !$('lf-dar').hidden, btn = $('lf-go'), err = $('lf-err'); err.textContent = '';
       var data, aksi;
       if (dar) { aksi = 'auth.darurat'; data = { username: $('lf-du').value.trim(), password: $('lf-dp').value }; if (!data.username || !data.password) { err.textContent = 'Isi nama pengguna dan kata sandi darurat.'; return; } }
-      else { var pVal = $('lf-kode').value.trim(); aksi = 'auth.login'; data = { email: $('lf-email').value.trim(), kode: pVal, pin: pVal }; if (!data.email || !pVal) { err.textContent = 'Isi email dan PIN.'; return; } }
+      else { var pVal = $('lf-kode').value.trim(); aksi = 'auth.login'; data = { email: $('lf-email').value.trim(), kode: pVal, pin: pVal }; if (!data.email || !pVal) { err.textContent = 'Isi email dan PIN / kata sandi.'; return; } }
       Ui.sibuk(btn, true, 'Memeriksa...');
       var r = await Api.call(aksi, data, { write: true });
       Ui.sibuk(btn, false);
       if (!r.success) { err.textContent = r.message || 'Gagal masuk.'; return; }
       K.setSesi(r.data.token, r.data.me, r.data.boot); App.masuk();
+      if (r.data.perluGantiSandi) setTimeout(function () { Ui.toast('Demi keamanan, tingkatkan PIN akun Anda menjadi kata sandi minimal 8 karakter (huruf + angka) di menu Profil.', 'warn'); }, 600);
     },
     masuk: function () {
       $('login').hidden = true; $('login').innerHTML = ''; $('boot').hidden = true; $('app').hidden = false;
@@ -98,7 +99,7 @@
           (list.length > 1 ? '<span class="badge b-amb">1 dari ' + list.length + ' pengumuman</span>' : '') +
         '</div>' +
         '<h3 class="pgm-judul">' + esc(g.judul) + '</h3>' +
-        '<div class="pgm-isi pre">' + esc(g.isi) + '</div>' +
+        '<div class="pgm-isi">' + Ui.md(g.isi) + '</div>' +
         '<div class="sm mute">Dari: <b>' + esc(g.pembuat_nama || 'Admin') + '</b> (' + esc(Ui.ROLE_L[g.pembuat_role] || g.pembuat_role) + ')' + (g.dibuat ? ' · ' + esc(Wkt.fmt(g.dibuat)) : '') + '</div>' +
         '<label class="pgm-ack"><input type="checkbox" id="pgm-chk" data-ch="pgmChk"><span>Saya telah membaca dan memahami isi pengumuman ini.</span></label>';
       Ui.modal({
@@ -118,7 +119,7 @@
       var side = $('side'); side.className = 'side' + (mini ? ' mini' : '') + (side.classList.contains('open') ? ' open' : '');
       if (savedW >= 210 && savedW <= 380) side.style.setProperty('--side-w', savedW + 'px');
       var lblMini = mini ? 'Perlebar menu' : 'Ciutkan menu';
-      side.innerHTML = '<div class="side-cap"><div class="brand"><span class="logo">' + ico('school', 24) + '</span><div class="grow trunc"><b>' + esc(K.namaApp()) + '</b><small>Portal Pembelajaran</small></div><button class="iconbtn side-tog" data-act="miniSide" aria-label="' + lblMini + '" title="' + lblMini + '">' + ico('panel', 18) + '</button></div></div><div class="side-sheet"><nav class="nav" aria-label="Menu utama"><span class="nav-pill" id="nav-pill" aria-hidden="true"></span>' + items.map(function (m) { return '<a href="' + m[1] + '" data-nav="' + m[0] + '" title="' + esc(m[2]) + '">' + ico(m[3], 19) + '<span class="lbl">' + esc(m[2]) + '</span>' + (m[4] ? '<span class="tag">' + m[4] + '</span>' : '') + '</a>'; }).join('') + '</nav><div class="side-foot"><button type="button" class="side-install" id="btn-install" data-act="installApp" title="Pasang Aplikasi" aria-label="Pasang aplikasi ke layar utama"' + (App._installEv ? '' : ' hidden') + '>' + ico('download', 18) + '<span class="lbl">Pasang Aplikasi</span></button><button type="button" class="side-exit" data-act="logout" title="Keluar" aria-label="Keluar dari akun">' + ico('logout', 18) + '<span class="lbl">Keluar</span></button></div></div><div class="side-resizer" id="side-resizer" role="separator" aria-orientation="vertical" aria-label="Seret untuk mengubah lebar sidebar" title="Seret untuk mengatur lebar sidebar (klik ganda untuk reset)"></div>';
+      side.innerHTML = '<div class="side-cap"><div class="brand"><span class="logo">' + ico('school', 24) + '</span><div class="grow trunc"><b>' + esc(K.namaApp()) + '</b><small>Portal Pembelajaran</small></div><button class="iconbtn side-tog" data-act="miniSide" aria-controls="side" aria-expanded="' + (!mini) + '" aria-label="' + lblMini + '" title="' + lblMini + '">' + ico('panel', 18) + '</button></div></div><div class="side-sheet"><nav class="nav" aria-label="Menu utama"><span class="nav-pill" id="nav-pill" aria-hidden="true"></span>' + items.map(function (m) { return '<a href="' + m[1] + '" data-nav="' + m[0] + '" title="' + esc(m[2]) + '">' + ico(m[3], 19) + '<span class="lbl">' + esc(m[2]) + '</span></a>'; }).join('') + '</nav><div class="side-foot"><button type="button" class="side-install" id="btn-install" data-act="installApp" title="Pasang Aplikasi" aria-label="Pasang aplikasi ke layar utama"' + (App._installEv ? '' : ' hidden') + '>' + ico('download', 18) + '<span class="lbl">Pasang Aplikasi</span></button><button type="button" class="side-exit" data-act="logout" title="Keluar" aria-label="Keluar dari akun">' + ico('logout', 18) + '<span class="lbl">Keluar</span></button></div></div><div class="side-resizer" id="side-resizer" role="separator" aria-orientation="vertical" aria-label="Seret untuk mengubah lebar sidebar" title="Seret untuk mengatur lebar sidebar (klik ganda untuk reset)"></div>';
       App.initSideResize();
       var bn = (BNAV[role] || []).map(function (k) { return items.find(function (m) { return m[0] === k; }); }).filter(Boolean);
       $('bnav').innerHTML = '<span class="bnav-ink" id="bnav-ink" aria-hidden="true"></span>' + bn.map(function (m) { return '<a href="' + m[1] + '" data-nav="' + m[0] + '">' + ico(m[3], 22) + '<span>' + esc(m[2].replace('Tugas & Penilaian', 'Penilaian').replace('Pertemuan & Materi', 'Materi').replace('Tugas & Nilai', 'Tugas')) + '</span></a>'; }).join('') + (items.length > bn.length ? '<a href="#" data-act="bukaSide">' + ico('menu', 22) + '<span>Menu</span></a>' : '');
@@ -175,7 +176,7 @@
       var judul = name === 'dashboard' ? 'Dashboard' : (name === 'ruang' ? 'Ruang Pertemuan' : (m ? m[2] : K.namaApp()));
       var n = App.notif().length, roleLbl = Ui.ROLE_L[S.me.role] || S.me.role;
       $('top').innerHTML =
-        '<button class="iconbtn menu-btn" data-act="bukaSide" aria-label="Buka menu">' + ico('menu') + '</button>' +
+        '<button class="iconbtn menu-btn" data-act="bukaSide" aria-controls="side" aria-expanded="false" aria-label="Buka menu">' + ico('menu') + '</button>' +
         '<div class="grow' + (animate ? ' top-swap' : '') + '"><div class="top-title">' + esc(judul) + '</div></div>' +
         '<button type="button" class="top-search hide-m" data-act="cari" aria-label="Cari kelas, materi, atau tugas">' + ico('search', 16) + '<span>Cari apa saja...</span><kbd>Ctrl K</kbd></button>' +
         '<button type="button" class="iconbtn show-m-only" data-act="cari" aria-label="Cari">' + ico('search') + '</button>' +
@@ -214,7 +215,7 @@
     void view.offsetWidth;
     view.classList.add(cls);
     // Staggered entrance for cards/stats/nodes (capped at 8 items for crispness)
-    var items = view.querySelectorAll(':scope > .dash-banner, :scope > .kpi-grid > .kpi, :scope > .g > .card, :scope > .card, :scope > .lap-grid > .lap-card, :scope > .hero, :scope > .col > .mcard');
+    var items = view.querySelectorAll(':scope > .dash-banner, :scope > .kpi-grid > .kpi, :scope > .g > .card, :scope > .card, :scope > .lap-grid > .lap-card, :scope > .col > .mcard');
     for (var i = 0; i < items.length && i < 8; i++) {
       items[i].style.setProperty('--st', i);
       items[i].classList.add('stagger-in');
@@ -257,6 +258,7 @@
       case 'pengumuman': return Pages.pengumuman();
       case 'notifikasi': return Pages.notifikasi(p);
       case 'laporan': return Pages.laporan();
+      case 'audit': return Pages.auditLog();
       case 'pengaturan': return Pages.pengaturan();
       case 'profil': return Pages.profil();
       case 'ruang': return Pages.ruang(p);
@@ -285,16 +287,81 @@
     else Ui.toast('Terima kasih, pengumuman telah dikonfirmasi.', 'ok');
   };
   Acts.togTheme = function () { App.setTheme(App.theme() === 'dark' ? 'light' : 'dark'); };
-  Acts.bukaSide = function (el, e) { if (e) e.preventDefault(); $('side').classList.add('open'); $('scrim').classList.add('on'); };
+  Acts.bukaSide = function (el, e) { if (e) e.preventDefault(); $('side').classList.add('open'); $('scrim').classList.add('on'); if (el) el.setAttribute('aria-expanded', 'true'); };
   Acts.miniSide = function (el) {
     var s = $('side'); s.classList.toggle('mini');
     var mini = s.classList.contains('mini');
     var lbl = mini ? 'Perlebar menu' : 'Ciutkan menu';
-    if (el) { el.setAttribute('aria-label', lbl); el.setAttribute('title', lbl); }
+    if (el) { el.setAttribute('aria-label', lbl); el.setAttribute('title', lbl); el.setAttribute('aria-expanded', String(!mini)); }
     try { localStorage.setItem('lms_mini', mini ? '1' : '0'); } catch (e) { }
     setTimeout(function () { App.syncNavIndicator(false); }, 210);
   };
-  Acts.loginBantuan = function () { Ui.modal({ title: 'Butuh bantuan masuk?', body: '<p>Gunakan <b>email</b> yang didaftarkan admin dan <b>PIN 6 digit</b> yang diberikan kepada Anda.</p><ul style="padding-left:18px;color:var(--ink2)"><li>Lupa PIN? Minta admin membuatkan PIN baru.</li><li>Anda dapat mengganti PIN sendiri di menu Profil setelah masuk.</li><li>Orang tua: gunakan akun yang dibuat admin untuk Anda.</li></ul>', foot: '<button class="btn" data-act="modalX">Mengerti</button>' }); };
+  Acts.loginBantuan = function () { Ui.modal({ title: 'Butuh bantuan masuk?', body: '<p>Gunakan <b>email</b> yang didaftarkan admin beserta <b>PIN 6 digit</b> (peserta/orang tua) atau <b>kata sandi</b> (admin/pengajar) yang diberikan kepada Anda.</p><ul style="padding-left:18px;color:var(--ink2)"><li>Lupa PIN atau kata sandi? Klik <b>Lupa PIN / Kata Sandi?</b> untuk menerima kode OTP lewat email/WhatsApp, atau hubungi admin.</li><li>Anda dapat mengganti PIN/kata sandi sendiri di menu Profil setelah masuk.</li><li>Orang tua: gunakan akun yang dibuat admin untuk Anda.</li></ul>', foot: '<button class="btn" data-act="modalX">Mengerti</button>' }); };
+  /** Pemulihan akses mandiri (OTP via Email / WhatsApp) dari layar login. */
+  Acts.loginLupa = function () {
+    var emDef = ($('lf-email') && $('lf-email').value.trim()) || '';
+    Ui.modal({
+      title: 'Pemulihan PIN / Kata Sandi (OTP)',
+      body: '<div id="otp-s1">' +
+          '<p class="sm mute">Masukkan alamat email akun Anda. Kami akan mengirimkan <b>kode OTP 6 digit</b> ke email (dan WhatsApp bila aktif) untuk mengatur ulang akses Anda.</p>' +
+          '<div class="fld mt16"><label for="otp-em">Alamat Email *</label><input type="email" class="inp" id="otp-em" value="' + esc(emDef) + '" placeholder="email@sekolah.sch.id" autocomplete="email"></div>' +
+          '<div class="ferr mt8" id="otp-err" role="alert"></div>' +
+        '</div>' +
+        '<div id="otp-s2" hidden>' +
+          '<div class="callout info mb">' + ico('mail', 18) + '<div class="sm" id="otp-info">Kode OTP 6 digit telah dikirim (berlaku 10 menit).</div></div>' +
+          '<div class="fld"><label for="otp-kode">Kode OTP (6 digit) *</label><input class="inp" id="otp-kode" inputmode="numeric" maxlength="6" placeholder="6 digit kode OTP" autocomplete="one-time-code"></div>' +
+          '<div class="fld mt8"><label for="otp-baru" id="otp-lbl-baru">PIN / Kata Sandi Baru *</label>' + Ui.pw('otp-baru', '6 digit PIN (peserta) atau min 8 kar huruf+angka (staf)', 'new-password') + '</div>' +
+          '<div class="fld mt8"><label for="otp-ulang">Ulangi PIN / Kata Sandi Baru *</label>' + Ui.pw('otp-ulang', 'Ketik ulang akses baru', 'new-password') + '</div>' +
+          '<div class="ferr mt8" id="otp-err2" role="alert"></div>' +
+        '</div>',
+      foot: '<button type="button" class="btn sec" data-act="modalX">Batal</button><button type="button" class="btn" id="otp-go1" data-act="otpMinta">' + ico('send', 15) + ' Kirim Kode OTP</button><button type="button" class="btn" id="otp-go2" data-act="otpReset" hidden>' + ico('check', 15) + ' Simpan Akses Baru</button>'
+    });
+  };
+  Acts.otpMinta = async function (el) {
+    var em = ($('otp-em') && $('otp-em').value.trim()) || '', err = $('otp-err'); if (err) err.textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { if (err) err.textContent = 'Masukkan format email yang valid.'; return; }
+    Ui.sibuk(el, true, 'Mengirim OTP...');
+    var r = await Api.call('auth.otpMinta', { email: em }, { write: true });
+    Ui.sibuk(el, false);
+    if (!r.success) { if (err) err.textContent = r.message || 'Gagal mengirim OTP.'; return; }
+    $('otp-s1').hidden = true; $('otp-s2').hidden = false; $('otp-go1').hidden = true; $('otp-go2').hidden = false;
+    if ($('otp-info')) $('otp-info').textContent = r.message || 'Kode OTP 6 digit telah dikirim.';
+    if (r.data && r.data.kuat && $('otp-lbl-baru')) $('otp-lbl-baru').textContent = 'Kata Sandi Baru (min. 8 karakter, huruf + angka) *';
+    setTimeout(function () { if ($('otp-kode')) $('otp-kode').focus(); }, 40);
+  };
+  Acts.otpReset = async function (el) {
+    var em = ($('otp-em') && $('otp-em').value.trim()) || '', otp = ($('otp-kode') && $('otp-kode').value.trim()) || '';
+    var baru = ($('otp-baru') && $('otp-baru').value.trim()) || '', ulang = ($('otp-ulang') && $('otp-ulang').value.trim()) || '';
+    var err = $('otp-err2'); if (err) err.textContent = '';
+    if (!/^\d{6}$/.test(otp)) { if (err) err.textContent = 'Masukkan 6 digit kode OTP.'; return; }
+    if (!baru || baru !== ulang) { if (err) err.textContent = 'Konfirmasi PIN / kata sandi baru tidak sama.'; return; }
+    Ui.sibuk(el, true, 'Menyimpan...');
+    var r = await Api.call('auth.otpReset', { email: em, otp: otp, baru: baru }, { write: true });
+    Ui.sibuk(el, false);
+    if (!r.success) { if (err) err.textContent = r.message || 'Gagal mengatur ulang akses.'; return; }
+    Ui.closeModal(true);
+    Ui.toast(r.message || 'Akses berhasil diatur ulang.', 'ok');
+    if ($('lf-email')) $('lf-email').value = em;
+    if ($('lf-kode')) { $('lf-kode').value = ''; $('lf-kode').focus(); }
+  };
+  /** Toolbar format Markdown ringan untuk textarea (materi, tugas, kuis, pengumuman). */
+  Acts.mdFmt = function (el) {
+    var ta = document.getElementById(el.dataset.t); if (!ta) return;
+    var k = el.dataset.k, a = ta.selectionStart || 0, b = ta.selectionEnd || 0, sel = ta.value.slice(a, b);
+    var rep = sel, cur = a;
+    if (k === 'b') { rep = '**' + (sel || 'teks tebal') + '**'; cur = a + 2; }
+    else if (k === 'i') { rep = '*' + (sel || 'teks miring') + '*'; cur = a + 1; }
+    else if (k === 'code') { rep = '`' + (sel || 'rumus/kode') + '`'; cur = a + 1; }
+    else if (k === 'h') { rep = '\n## ' + (sel || 'Subjudul') + '\n'; cur = a + 4; }
+    else if (k === 'ul') { rep = (sel ? sel.split('\n').map(function (l) { return '- ' + l; }).join('\n') : '\n- Poin 1\n- Poin 2'); cur = a + 3; }
+    else if (k === 'ol') { rep = (sel ? sel.split('\n').map(function (l, i) { return (i + 1) + '. ' + l; }).join('\n') : '\n1. Langkah 1\n2. Langkah 2'); cur = a + 4; }
+    else if (k === 'q') { rep = '\n> ' + (sel || 'Catatan penting'); cur = a + 3; }
+    else if (k === 'link') { rep = '[' + (sel || 'Nama tautan') + '](https://)'; cur = a + rep.length - 1; }
+    ta.value = ta.value.slice(0, a) + rep + ta.value.slice(b);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = sel ? a + rep.length : cur;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  };
   function setLoginMode(isDar) {
     var d = $('lf-dar'), s = $('lf-std'), ttl = $('lf-title'), lnk = $('lf-dar-link');
     if (!d || !s) return;
@@ -310,7 +377,6 @@
     Ui.modal({ title: 'Panduan Singkat', body: '<ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px">' + T[S.me.role].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>', foot: '<button class="btn" data-act="modalX">Mengerti</button>' });
   };
   Acts.cari = function () {
-    V.crIdx = 0;
     Ui.modal({
       title: 'Pencarian Cepat',
       body: '<div class="iw"><span>' + ico('search', 18) + '</span><input class="inp" id="cr-q" placeholder="Cari kelas, pertemuan, tugas, materi' + (S.me.role === 'admin' ? ', pengguna' : '') + '" data-in="cariQ" autocomplete="off" aria-label="Kata kunci pencarian"></div><div id="cr-hasil" class="cr-hasil" role="listbox" aria-label="Hasil pencarian">' + Ui.empty('search', 'Ketik untuk mencari. Pintasan: Ctrl+K') + '</div>',
@@ -318,10 +384,11 @@
     });
   };
   Acts.cariQ = Ui.debounce(function (el) {
-    var q = el.value.trim().toLowerCase(), d = K.D(), X = K.ix(d), hasil = $('cr-hasil'), peran = S.me.role === 'peserta' || S.me.role === 'ortu';
+    var q = el.value.trim().toLowerCase(), d = K.D(), hasil = $('cr-hasil'), peran = S.me.role === 'peserta' || S.me.role === 'ortu';
     if (!hasil) return;
-    V.crIdx = 0;
     if (!q) { hasil.innerHTML = Ui.empty('search', 'Ketik untuk mencari. Pintasan: Ctrl+K'); return; }
+    if (!d) { hasil.innerHTML = Ui.empty('search', 'Belum ada data kelas yang terhubung.'); return; }
+    var X = K.ix(d);
     var ptHref = function (id) { return (peran ? '#/ruang/' : '#/pertemuan/') + id; };
     var groups = [
       ['Kelas', []], ['Pertemuan', []], ['Tugas', []], ['Materi', []], ['Pengguna', []]
@@ -380,10 +447,14 @@
   document.addEventListener('input', function (e) { var el = e.target.closest && e.target.closest('[data-in]'); if (el && Acts[el.dataset.in]) Acts[el.dataset.in](el, e); });
   document.addEventListener('change', function (e) { var el = e.target.closest && e.target.closest('[data-ch]'); if (el && Acts[el.dataset.ch]) Acts[el.dataset.ch](el, e); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && Ui.isModalOpen()) Ui.closeModal(); });
-  // seret-lepas file ke area unggah
-  document.addEventListener('dragover', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (z) { e.preventDefault(); z.classList.add('over'); } });
-  document.addEventListener('dragleave', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (z) z.classList.remove('over'); });
-  document.addEventListener('drop', function (e) { var z = e.target.closest && e.target.closest('.dz'); if (!z || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); z.classList.remove('over'); var inp = (z.dataset.for && $(z.dataset.for)) || z.querySelector('input[type=file]'); if (inp) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } });
+  // seret-lepas file ke area unggah (abaikan drag kartu pertemuan)
+  document.addEventListener('dragover', function (e) {
+    var z = e.target.closest && e.target.closest('.dz[data-for]');
+    var hasFiles = e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1;
+    if (z && hasFiles) { e.preventDefault(); z.classList.add('over'); }
+  });
+  document.addEventListener('dragleave', function (e) { var z = e.target.closest && e.target.closest('.dz[data-for]'); if (z) z.classList.remove('over'); });
+  document.addEventListener('drop', function (e) { var z = e.target.closest && e.target.closest('.dz[data-for]'); if (!z || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); z.classList.remove('over'); var inp = (z.dataset.for && $(z.dataset.for)) || z.querySelector('input[type=file]'); if (inp) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.me) Sync.check(); });
 
   // Keyboard: Enter/Spasi mengaktifkan elemen klik non-native; Ctrl+K membuka pencarian; panah navigasi hasil pencarian
@@ -414,7 +485,13 @@
   var a11yT; function jadwalA11y() { clearTimeout(a11yT); a11yT = setTimeout(function () { Ui.a11y($('view')); }, 30); }
   if (window.MutationObserver) new MutationObserver(jadwalA11y).observe(document.getElementById('view'), { childList: true, subtree: true });
 
-  Api.onAuth = function (msg) { if (S.me) { K.clear(); App.showLogin(msg || 'Sesi berakhir. Silakan masuk kembali.'); } };
+  Api.onAuth = function (msg) {
+    if (S.me) {
+      Ui.closeModal(true); Sync.stop(); V = {}; if (window.NT) NT.reset();
+      K.clear(); location.hash = '#/';
+      App.showLogin(msg || 'Sesi berakhir. Silakan masuk kembali.');
+    }
+  };
 
   /* ---------- MULAI ---------- */
   function init() {

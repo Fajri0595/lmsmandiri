@@ -38,11 +38,17 @@
 
   /** Indeks dataset (admin/pengajar/peserta/anak). Dibangun sekali per objek data. */
   function ix(d) {
+    if (!d || typeof d !== 'object') return { kelas: {}, jalur: {}, pt: {}, tugas: {}, kuis: {}, users: {}, ptByKelas: {}, tugasByPt: {}, kuisByPt: {}, hasilByKuis: {}, materiByPt: {}, syarat: {}, angByKelas: {}, kelasByPeserta: {}, prog: {}, kmpByTugas: {}, presByPt: {}, sesiByPt: {} };
     var c = IX.get(d); if (c) return c;
-    c = { kelas: by(d.kelas, 'id'), jalur: by(d.jalur, 'id'), pt: by(d.pertemuan, 'id'), tugas: by(d.tugas, 'id'), users: by(d.users, 'id') };
+    c = { kelas: by(d.kelas, 'id'), jalur: by(d.jalur, 'id'), pt: by(d.pertemuan, 'id'), tugas: by(d.tugas, 'id'), kuis: by(d.kuis, 'id'), users: by(d.users, 'id') };
     c.ptByKelas = group(d.pertemuan, 'kelas_id');
     Object.keys(c.ptByKelas).forEach(function (k) { c.ptByKelas[k].sort(function (a, b) { return a.urutan - b.urutan; }); });
     c.tugasByPt = group(d.tugas, 'pertemuan_id'); c.materiByPt = group(d.materi, 'pertemuan_id');
+    c.kuisByPt = group(d.kuis, 'pertemuan_id');
+    c.hasilByKuis = group(d.hasilKuis, 'kuis_id');
+    Object.keys(c.hasilByKuis).forEach(function (k) { c.hasilByKuis[k].sort(function (a, b) { return a.percobaan - b.percobaan; }); });
+    c.presByPt = {}; (d.presensi || []).forEach(function (r) { c.presByPt[r.pertemuan_id] = r; });
+    c.sesiByPt = {}; (d.presensiSesi || []).forEach(function (s) { c.sesiByPt[s.pertemuan_id] = s; });
     c.syarat = {}; (d.prasyarat || []).forEach(function (r) { (c.syarat[r.pertemuan_id] = c.syarat[r.pertemuan_id] || []).push(r.prasyarat_id); });
     c.angByKelas = {}; c.kelasByPeserta = {};
     (d.keanggotaan || []).forEach(function (a) { (c.angByKelas[a.kelas_id] = c.angByKelas[a.kelas_id] || []).push(a.peserta_id); (c.kelasByPeserta[a.peserta_id] = c.kelasByPeserta[a.peserta_id] || []).push(a.kelas_id); });
@@ -89,6 +95,11 @@
       return { total: pts.length, selesai: sel, pct: pts.length ? Math.round(sel / pts.length * 100) : 0, next: next, nodes: nodes };
     },
     kmpTerakhir: function (d, tugasId) { var l = ix(d).kmpByTugas[tugasId]; return l && l.length ? l[l.length - 1] : null; },
+    kuisTerbaik: function (d, kuisId) {
+      var l = (ix(d).hasilByKuis[kuisId] || []).filter(function (h) { return h.status !== 'mengerjakan'; });
+      if (!l.length) return null;
+      return l.reduce(function (best, h) { return Number(h.nilai_akhir || 0) >= Number(best.nilai_akhir || 0) ? h : best; }, l[0]);
+    },
     tugasStatus: function (d, t) { var c = K.kmpTerakhir(d, t.id); return c ? c.status : 'belum'; },
     /** Tenggat terdekat: tugas pada pertemuan yang terbuka dan belum dikumpul. */
     tenggat: function (d) {
@@ -147,15 +158,24 @@
       if (!r.success) { if (o.undo) o.undo(); Ui.render(); Ui.toast(r.message || 'Gagal menyimpan.', 'err'); return null; }
       if (o.ok) o.ok(r.data);
       K.save(); Ui.render();
-      if (r.message && o.toast !== false) Ui.toast(r.message, 'ok');
+      if (o.toast !== false) { var tmsg = typeof o.toast === 'string' ? o.toast : r.message; if (tmsg) Ui.toast(tmsg, 'ok'); }
       Sync.soon();
       return r;
     }
   };
 
-  /* ---------- Sinkronisasi latar belakang adaptif (SWR + Idle Backoff) ---------- */
+  /* ---------- Sinkronisasi latar belakang adaptif (SWR + Idle Backoff + Auto-logout Idle) ---------- */
   var Activity = {
     at: Date.now(), last: {}, hiddenAt: 0,
+    idleLogoutMs: function () { return Math.max(15, Number(CFG.IDLE_LOGOUT_MENIT) || 60) * 60000; },
+    cekIdleLogout: function () {
+      if (!S.me || !Api.token) return false;
+      if (Date.now() - this.at >= this.idleLogoutMs()) {
+        if (Api.onAuth) Api.onAuth('Sesi berakhir otomatis karena tidak ada aktivitas. Silakan masuk kembali.');
+        return true;
+      }
+      return false;
+    },
     init: function () {
       var self = this;
       ['pointerdown', 'keydown', 'wheel', 'touchstart', 'focus'].forEach(function (ev) {
@@ -163,8 +183,12 @@
       });
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) self.hiddenAt = Date.now();
-        else if (self.hiddenAt && Date.now() - self.hiddenAt > 120000) Api.warm('resume');
+        else {
+          if (self.cekIdleLogout()) return;
+          if (self.hiddenAt && Date.now() - self.hiddenAt > 120000) Api.warm('resume');
+        }
       });
+      setInterval(function () { if (document.visibilityState === 'visible') self.cekIdleLogout(); }, 60000);
     },
     idle: function () { return Date.now() - this.at > 120000; },
     due: function (key, activeMs, idleMs) {

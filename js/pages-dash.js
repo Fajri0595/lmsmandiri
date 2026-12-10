@@ -66,8 +66,8 @@ window.P = {
       '<path d="M210 22c2-2 4-2 6 0 2-2 4-2 6 0" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" opacity=".35"/>' +
     '</svg>';
   },
-  warna: { biru: ['#dbeafe', '#1d4ed8'], hijau: ['#dcfce7', '#15803d'], oranye: ['#fef3c7', '#b45309'], ungu: ['#ede9fe', '#6d28d9'] },
-  kelasIkon: function (k) { var w = P.warna[k.warna] || P.warna.biru; return '<span class="ibox" style="background:' + w[0] + ';color:' + w[1] + ';border-color:transparent">' + ico('school') + '</span>'; },
+  warna: { biru: 'ibox-biru', hijau: 'ibox-hijau', oranye: 'ibox-oranye', ungu: 'ibox-ungu' },
+  kelasIkon: function (k) { var cls = P.warna[k.warna] || P.warna.biru; return '<span class="ibox ' + cls + '">' + ico('school') + '</span>'; },
   pesanKosong: function (t) { return '<div class="card">' + Ui.empty('info', t) + '</div>'; },
   dayLabel: function (sisa, tenggat) {
     if (sisa < 0) return ['Terlambat', 'b-err']; if (sisa < 1) return ['Hari ini', 'b-amb']; if (sisa < 2) return ['Besok', 'b-amb'];
@@ -179,7 +179,7 @@ Pages.dashPeserta = function () {
   var kid = V.dashKelas && X.kelas[V.dashKelas] ? V.dashKelas : (d.kelas.find(function (k) { return K.progKelas(d, k.id).next; }) || d.kelas[0]).id; V.dashKelas = kid;
   var k = X.kelas[kid], pk = K.progKelas(d, kid), nx = pk.next;
   var pilih = d.kelas.length > 1 ? '<select class="sel sm" data-ch="dashKelas" aria-label="Pilih kelas">' + Ui.opt(d.kelas, 'id', 'nama', kid) + '</select>' : '';
-  var mode = K.mode(), std = mode === 'standar', dew = mode === 'dewasa';
+  var mode = K.mode(), std = mode === 'standar';
   var sub = sd ? 'Kamu sudah menyelesaikan <b>' + pk.selesai + ' dari ' + pk.total + '</b> pertemuan di kelas ' + esc(k.nama) + '.' : 'Anda telah menyelesaikan <b>' + pk.selesai + ' dari ' + pk.total + '</b> pertemuan (' + pk.pct + '%) di kelas <b>' + esc(k.nama) + '</b>.';
 
   var banner = '<section class="dash-banner mb"><div class="db-text"><div class="row gap8 wrap" style="margin-bottom:6px"><span class="badge b-pri">' + esc(k.nama) + '</span>' + pilih + '</div><div class="db-greet">' + Wkt.salam() + ',</div><h1>' + esc(S.me.nama) + '!</h1><p class="db-sub">' + sub + '</p><div style="max-width:360px;margin-top:12px">' + Ui.progress(pk.pct, pk.pct === 100) + '</div></div>' + P.bannerArt() + '</section>';
@@ -240,7 +240,7 @@ Pages.petaJalur = function (d, pk) {
     var tip = n.st === 'terkunci' ? 'Selesaikan pertemuan prasyarat lebih dulu' : '';
     var rev = (K.ix(d).tugasByPt[n.p.id] || []).some(function (t) { return K.tugasStatus(d, t) === 'revisi'; });
     var el = (n.st === 'terkunci' || n.st === 'belum_buka') ? 'div' : 'a';
-    return '<' + el + ' class="pnode ' + cls + '"' + (el === 'a' ? ' href="#/ruang/' + esc(n.p.id) + '"' : '') + (tip ? ' data-tip="' + esc(tip) + '"' : '') + '><div class="circ">' + ico(ic, 22) + '</div><div class="sm ' + (cls === 'done' ? '' : 'mute') + '" style="' + (cls === 'cur' ? 'color:var(--pri);font-weight:600' : cls === 'done' ? 'color:#166534;font-weight:600' : '') + '">Pertemuan ' + n.p.urutan + '</div><div class="b" style="margin:2px 0 8px;line-height:1.3">' + esc(n.p.judul) + '</div><span class="badge ' + (cls === 'done' ? 'b-ok' : cls === 'cur' ? 'b-pri' : 'b-gray') + '">' + esc(lbl) + '</span>' + (rev ? '<div class="mt8"><span class="badge b-amb">' + ico('alert', 12) + ' Perlu revisi</span></div>' : '') + '</' + el + '>';
+    return '<' + el + ' class="pnode ' + cls + '"' + (el === 'a' ? ' href="#/ruang/' + esc(n.p.id) + '"' : '') + (tip ? ' data-tip="' + esc(tip) + '"' : '') + '><div class="circ">' + ico(ic, 22) + '</div><div class="sm ' + (cls === 'done' ? '' : 'mute') + '" style="' + (cls === 'cur' ? 'color:var(--pri);font-weight:600' : cls === 'done' ? 'color:var(--ok);font-weight:600' : '') + '">Pertemuan ' + n.p.urutan + '</div><div class="b" style="margin:2px 0 8px;line-height:1.3">' + esc(n.p.judul) + '</div><span class="badge ' + (cls === 'done' ? 'b-ok' : cls === 'cur' ? 'b-pri' : 'b-gray') + '">' + esc(lbl) + '</span>' + (rev ? '<div class="mt8"><span class="badge b-amb">' + ico('alert', 12) + ' Perlu revisi</span></div>' : '') + '</' + el + '>';
   }).join('') + '</div>';
 };
 

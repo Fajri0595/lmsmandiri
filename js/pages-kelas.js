@@ -75,10 +75,18 @@ Pages.kelasDetail = function (parts) {
   var b = S.boot, X = K.ix(b), k = X.kelas[parts[1]];
   if (!k) return P.pesanKosong('Kelas tidak ditemukan atau Anda tidak punya akses.') + '<a class="btn sec mt16" href="#/kelas">' + ico('arrowL', 16) + ' Kembali</a>';
   var tab = parts[2] || 'pertemuan', pts = X.ptByKelas[k.id] || [], r = b.ringkas[k.id] || {};
-  var tabs = [['pertemuan', 'Pertemuan', 'video', pts.length], ['materi', 'Materi', 'folder', pts.reduce(function (s, p) { return s + (X.materiByPt[p.id] || []).length; }, 0)], ['tugas', 'Tugas', 'clipboard', pts.reduce(function (s, p) { return s + (X.tugasByPt[p.id] || []).length; }, 0)], ['peserta', 'Peserta', 'users', r.anggota || 0]];
+  var jmlKuis = pts.reduce(function (s, p) { return s + (X.kuisByPt[p.id] || []).length; }, 0);
+  var tabs = [
+    ['pertemuan', 'Pertemuan', 'video', pts.length],
+    ['materi', 'Materi', 'folder', pts.reduce(function (s, p) { return s + (X.materiByPt[p.id] || []).length; }, 0)],
+    ['tugas', 'Tugas', 'clipboard', pts.reduce(function (s, p) { return s + (X.tugasByPt[p.id] || []).length; }, 0)],
+    ['kuis', 'Kuis', 'award', jmlKuis],
+    ['presensi', 'Presensi', 'calendar', pts.length],
+    ['peserta', 'Peserta', 'users', r.anggota || 0]
+  ];
   var head = P.crumb([['Kelas', '#/kelas'], [k.nama]]) + '<div class="row wrap mb" style="gap:16px;align-items:flex-start"><a class="iconbtn" style="background:var(--surface);border:1px solid var(--line)" href="#/kelas" aria-label="Kembali">' + ico('arrowL') + '</a><div class="grow"><div class="row gap8 wrap sm"><span class="pill">' + esc(K.jenjangNama(k.jenjang_id)) + '</span>' + Ui.badge(k.status) + '<span class="mute">' + (r.anggota || 0) + ' peserta · pengajar: ' + esc(K.pengajarKelas(k)) + '</span></div><h1 style="margin-top:6px">' + esc(k.nama) + '</h1></div><div class="row gap8 wrap"><button type="button" class="btn soft" data-act="pgmForm" data-kelas="' + esc(k.id) + '">' + ico('bell', 16) + ' Pengumuman</button><button class="btn sec" data-act="kelasForm" data-id="' + esc(k.id) + '">' + ico('edit', 16) + ' Ubah</button><button class="btn" data-act="statusKelas" data-id="' + esc(k.id) + '">' + ico('send', 16) + ' ' + (k.status === 'aktif' ? 'Selesaikan' : 'Aktifkan') + '</button>' + (k.status !== 'arsip' ? '<button class="btn sec" data-act="arsipKelas" data-id="' + esc(k.id) + '">' + ico('folder', 16) + ' Arsipkan</button>' : '') + '</div></div>';
   var tb = '<div class="mb"><div class="tabs">' + tabs.map(function (t) { return '<a href="#/kelas/' + esc(k.id) + '/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + ico(t[2], 16) + t[1] + '<span class="cnt">' + t[3] + '</span></a>'; }).join('') + '</div></div>';
-  var body = tab === 'materi' ? Pages.tabMateri(k) : tab === 'tugas' ? Pages.tabTugas(k) : tab === 'peserta' ? Pages.tabPeserta(k) : Pages.tabPertemuan(k);
+  var body = tab === 'materi' ? Pages.tabMateri(k) : tab === 'tugas' ? Pages.tabTugas(k) : tab === 'kuis' ? Pages.tabKuis(k) : tab === 'presensi' ? Pages.tabPresensi(k) : tab === 'peserta' ? Pages.tabPeserta(k) : Pages.tabPertemuan(k);
   return head + tb + body;
 };
 Acts.statusKelas = async function (el) {
@@ -210,7 +218,6 @@ K.embedInfo = function (u) {
   if (gs) return { kind: 'gdocs', src: 'https://docs.google.com/' + gs[1] + '/d/' + gs[2] + '/preview', aspect: gs[1] === 'presentation' ? '16/10' : '4/3' };
   return null;
 };
-Pages.embedYt = function (id, judul) { return '<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) + '?rel=0&modestbranding=1" title="Video: ' + esc(judul) + '" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'; };
 Pages.embedLive = function (info, judul, locked) {
   if (!info) return '';
   var cls = info.kind === 'drive' || info.kind === 'gdocs' ? 'embed embed-doc' : 'embed';
@@ -233,9 +240,10 @@ Pages.fileRow = function (m) {
     if (staf) aksi = ((m.jenis === 'gambar' || m.jenis === 'pdf' || m.jenis === 'video' || m.jenis === 'audio' || m.jenis === 'kode') ? btn('materiLihat', 'Lihat', ic) : '') + btn('ambilFile', 'Unduh', 'download');
     else aksi = btn('materiLihat', lbl, ic);
   } else {
-    if (staf) aksi = (emb ? btn('materiLihat', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'Putar' : 'Pratinjau', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'play' : 'eye') : '') + '<a class="btn soft sm" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 14) + ' Buka</a>';
+    var safeU = Ui.safeUrl(m.url);
+    if (staf) aksi = (emb ? btn('materiLihat', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'Putar' : 'Pratinjau', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'play' : 'eye') : '') + (safeU ? '<a class="btn soft sm" href="' + esc(safeU) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 14) + ' Buka</a>' : '');
     else if (emb) aksi = btn('materiLihat', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'Tonton Live' : 'Lihat Live', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'play' : 'eye');
-    else aksi = btn('materiLihat', 'Lihat Live', 'eye');
+    else aksi = safeU ? btn('materiLihat', 'Lihat Live', 'eye') : '';
   }
   return '<div class="filechip"><span class="fico">' + ico(ikon, 20) + '</span><div class="grow"><div class="b trunc">' + esc(m.judul) + '</div><div class="sm mute">' + (m.jenis === 'teks' ? 'bacaan' : esc(m.jenis)) + (m.ukuran ? ' · ' + Ui.ukuran(m.ukuran) : '') + (!staf ? ' · Hanya lihat' : '') + '</div></div><div class="row gap8 wrap" style="justify-content:flex-end">' + aksi + '</div>' +
     (staf ? '<button class="iconbtn" data-act="materiForm" data-id="' + esc(m.id) + '" aria-label="Ubah materi ' + esc(m.judul) + '">' + ico('edit', 18) + '</button><button class="iconbtn" data-act="materiHapus" data-id="' + esc(m.id) + '" aria-label="Hapus materi ' + esc(m.judul) + '">' + ico('trash', 18) + '</button>' : '') + '</div>';
@@ -254,7 +262,7 @@ Acts.materiForm = function (el) {
   var body = '<div class="tabs" style="align-self:flex-start" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="' + (t[0] === mode ? 'on' : '') + '" aria-selected="' + (t[0] === mode) + '" data-act="mfTab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="fld"><label>Judul materi *</label><input class="inp" id="mf-judul" value="' + esc(m ? m.judul : '') + '" placeholder="Contoh: Modul Pecahan (PDF)"></div>' +
     '<div id="mf-file"' + (mode === 'file' ? '' : ' hidden') + '>' + (m && m.ada_file ? '<div class="callout info" style="margin-bottom:10px">' + ico('info', 18) + '<div>File saat ini dipakai. Pilih file baru hanya bila ingin menggantinya; file lama otomatis dibuang.</div></div>' : '') + '<input type="file" id="mf-input" hidden data-ch="mfFile"><button type="button" class="dz" data-act="mfPilih" data-for="mf-input">' + ico('upload', 26) + '<div class="b" style="margin-top:6px" id="mf-nama">' + (m && m.ada_file ? 'Klik untuk mengganti file' : 'Klik untuk memilih file') + '</div><div class="hint">Disarankan PDF, gambar, audio, atau video (maks ' + maks + ' MB) agar tampil live & tidak bisa diunduh peserta.</div></button></div>' +
     '<div id="mf-link"' + (mode === 'link' ? '' : ' hidden') + ' class="fld"><label>Tautan (YouTube, Google Slides/Docs/Drive, Vimeo) *</label><input class="inp" id="mf-url" placeholder="https://" value="' + esc(m && !m.ada_file ? m.url : '') + '"><span class="hint">Tautan YouTube, Vimeo, dan Google Drive/Docs/Slides otomatis diputar/dibaca live di dalam aplikasi tanpa tombol unduh untuk peserta.</span></div>' +
-    '<div id="mf-teks"' + (mode === 'teks' ? '' : ' hidden') + ' class="fld"><label>Isi bacaan *</label><textarea class="txt" id="mf-isi" maxlength="5000" style="min-height:160px" placeholder="Tulis ringkasan materi, langkah-langkah, atau catatan singkat...">' + esc(m ? m.isi : '') + '</textarea><span class="hint">Maksimal 5000 karakter. Baris baru dipertahankan.</span></div>';
+    '<div id="mf-teks"' + (mode === 'teks' ? '' : ' hidden') + ' class="fld"><label>Isi bacaan *</label>' + Ui.mdBar('mf-isi') + '<textarea class="txt" id="mf-isi" maxlength="5000" style="min-height:170px" placeholder="Tulis ringkasan materi, langkah-langkah, atau catatan singkat...">' + esc(m ? m.isi : '') + '</textarea><span class="hint">Mendukung format **tebal**, *miring*, daftar, `kode/rumus`, dan tautan. Maks 5000 karakter.</span></div>';
   Ui.modal({ title: id ? 'Ubah Materi' : 'Tambah Materi', body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="materiSimpan" data-id="' + esc(id || '') + '" data-pt="' + esc(pt) + '">Simpan</button>' });
   V.mfMode = mode; V.mfFile = null;
 };
@@ -263,7 +271,15 @@ Acts.mfTab = function (el) {
   document.getElementById('mf-file').hidden = V.mfMode !== 'file'; document.getElementById('mf-link').hidden = V.mfMode !== 'link'; document.getElementById('mf-teks').hidden = V.mfMode !== 'teks';
 };
 Acts.mfPilih = function () { document.getElementById('mf-input').click(); };
-Acts.mfFile = function (el) { var f = el.files[0]; if (!f) return; var maks = (Number(K.app().MAKS_MB_BAWAAN) || 10) * 1048576; if (f.size > maks) { el.value = ''; return Ui.toast('File terlalu besar. Maksimal ' + Math.round(maks / 1048576) + ' MB, gunakan tautan untuk file besar.', 'err'); } V.mfFile = f; document.getElementById('mf-nama').textContent = f.name + ' (' + Ui.ukuran(f.size) + ')'; if (!F('mf-judul')) document.getElementById('mf-judul').value = f.name.replace(/\.[^.]+$/, ''); };
+var EXT_MATERI_OK = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'rtf', 'odt', 'odp', 'ods', 'csv', 'md', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'mp3', 'wav', 'm4a', 'ogg', 'mp4', 'mov', 'webm', 'zip', 'rar', '7z', 'py', 'java', 'c', 'cpp', 'js', 'ts', 'css', 'json', 'sql'];
+Acts.mfFile = function (el) {
+  var f = el.files[0]; if (!f) return;
+  var ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!ext || EXT_MATERI_OK.indexOf(ext) < 0) { el.value = ''; return Ui.toast('Format file .' + (ext || '?') + ' tidak diizinkan untuk materi.', 'err'); }
+  var maks = (Number(K.app().MAKS_MB_BAWAAN) || 10) * 1048576;
+  if (f.size > maks) { el.value = ''; return Ui.toast('File terlalu besar. Maksimal ' + Math.round(maks / 1048576) + ' MB, gunakan tautan untuk file besar.', 'err'); }
+  V.mfFile = f; document.getElementById('mf-nama').textContent = f.name + ' (' + Ui.ukuran(f.size) + ')'; if (!F('mf-judul')) document.getElementById('mf-judul').value = f.name.replace(/\.[^.]+$/, '');
+};
 Acts.materiSimpan = async function (el) {
   var id = el.dataset.id, b = S.boot, cur = id ? b.materi.find(function (x) { return x.id === id; }) : null;
   var data = { id: id || undefined, pertemuan_id: el.dataset.pt, judul: F('mf-judul').trim(), tipe: V.mfMode === 'link' ? 'tautan' : V.mfMode };
@@ -311,34 +327,84 @@ Pages.renderPdfLive = async function (b64, locked) {
   if (!wrap) return;
   try {
     var lib = await Pages.muatPdfJs();
+    if (!document.getElementById('pdf-pages')) return;
     var doc = await lib.getDocument({ data: Pages.bytesB64(b64) }).promise;
-    V.pdf = { doc: doc, scale: 1.15, locked: locked };
+    if (!document.getElementById('pdf-pages')) { try { doc.destroy(); } catch (e) { } return; }
+    V.pdf = { doc: doc, scale: 1.15, locked: locked, runId: 0, obs: null };
     var drawAll = async function () {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (!V.pdf || !document.getElementById('pdf-pages')) return;
+      var myRun = ++V.pdf.runId;
+      if (V.pdf.obs) { try { V.pdf.obs.disconnect(); } catch (e) { } V.pdf.obs = null; }
+      var dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
       if (info) info.textContent = doc.numPages + ' halaman';
       if (zLbl) zLbl.textContent = Math.round(V.pdf.scale * 100) + '%';
       wrap.innerHTML = '';
       var maxW = Math.max(280, wrap.clientWidth - 28);
+      var firstPage = await doc.getPage(1);
+      if (!V.pdf || V.pdf.runId !== myRun) return;
+      var base1 = firstPage.getViewport({ scale: 1 });
+      var estFit = Math.min(1.6, maxW / base1.width) * V.pdf.scale;
+      var estVp = firstPage.getViewport({ scale: estFit });
+
+      var renderOne = async function (box, pageNum) {
+        if (!V.pdf || V.pdf.runId !== myRun || box.dataset.done === '1') return;
+        box.dataset.done = '1';
+        try {
+          var page = pageNum === 1 ? firstPage : await doc.getPage(pageNum);
+          if (!V.pdf || V.pdf.runId !== myRun) return;
+          var baseVp = page.getViewport({ scale: 1 });
+          var fit = Math.min(1.6, maxW / baseVp.width) * V.pdf.scale;
+          var vp = page.getViewport({ scale: fit });
+          var cv = document.createElement('canvas');
+          cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);
+          cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
+          var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+          box.innerHTML = '';
+          box.style.minHeight = '';
+          box.appendChild(cv);
+          if (locked) box.insertAdjacentHTML('beforeend', Pages.wmHtml());
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        } catch (re) { box.dataset.done = ''; }
+      };
+
+      var boxes = [];
       for (var i = 1; i <= doc.numPages; i++) {
-        var page = await doc.getPage(i);
-        var baseVp = page.getViewport({ scale: 1 });
-        var fit = Math.min(1.6, maxW / baseVp.width) * V.pdf.scale;
-        var vp = page.getViewport({ scale: fit });
-        var box = document.createElement('div'); box.className = 'pdf-page';
-        var cv = document.createElement('canvas');
-        cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);
-        cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
-        var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-        box.appendChild(cv);
-        if (locked) box.insertAdjacentHTML('beforeend', Pages.wmHtml());
+        var box = document.createElement('div');
+        box.className = 'pdf-page';
+        box.dataset.pg = String(i);
+        box.style.minHeight = Math.floor(estVp.height) + 'px';
+        box.style.minWidth = Math.floor(estVp.width) + 'px';
         wrap.appendChild(box);
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        boxes.push(box);
+      }
+
+      // Render 3 halaman pertama langsung; sisanya lazy saat digulir agar hemat memori HP
+      for (var k = 0; k < Math.min(3, boxes.length); k++) {
+        await renderOne(boxes[k], k + 1);
+        if (!V.pdf || V.pdf.runId !== myRun) return;
+      }
+      if (boxes.length > 3 && window.IntersectionObserver) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (ent) {
+            if (ent.isIntersecting && V.pdf && V.pdf.runId === myRun) {
+              obs.unobserve(ent.target);
+              renderOne(ent.target, Number(ent.target.dataset.pg));
+            }
+          });
+        }, { root: wrap, rootMargin: '300px 0px' });
+        for (var j = 3; j < boxes.length; j++) obs.observe(boxes[j]);
+        V.pdf.obs = obs;
+      } else {
+        for (var m = 3; m < boxes.length; m++) {
+          await renderOne(boxes[m], m + 1);
+          if (!V.pdf || V.pdf.runId !== myRun) return;
+        }
       }
     };
     V.pdf.draw = drawAll;
     await drawAll();
   } catch (err) {
-    wrap.innerHTML = Ui.empty('alert', 'Gagal merender dokumen PDF secara live. Periksa koneksi internet lalu coba lagi.');
+    if (document.getElementById('pdf-pages')) wrap.innerHTML = Ui.empty('alert', 'Gagal merender dokumen PDF secara live. Periksa koneksi internet lalu coba lagi.');
   }
 };
 Acts.pdfZoom = function (el) {
@@ -378,21 +444,32 @@ Acts.materiLihat = async function (el) {
 
   if (m.jenis === 'teks') {
     var unguardT = Pages._guardOn(locked);
-    return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage' + (locked ? ' protected-surface' : '') + '">' + badgeLock + '<div class="live-text pre">' + esc(m.isi) + '</div>' + (locked ? Pages.wmHtml() : '') + '</div>', foot: tutup, onClose: unguardT });
+    return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage' + (locked ? ' protected-surface' : '') + '">' + badgeLock + '<div class="live-text">' + Ui.md(m.isi) + '</div>' + (locked ? Pages.wmHtml() : '') + '</div>', foot: tutup, onClose: unguardT });
   }
   if (!m.ada_file && m.url) {
-    var emb = K.embedInfo(m.url), unguardE = Pages._guardOn(locked);
+    var safeU = Ui.safeUrl(m.url);
+    if (!safeU) return Ui.toast('Tautan materi tidak valid.', 'err');
+    var emb = K.embedInfo(safeU), unguardE = Pages._guardOn(locked);
     if (emb) {
-      var extBtn = staf ? '<a class="btn sec" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 16) + ' Buka Tautan Asli</a>' : '';
+      var extBtn = staf ? '<a class="btn sec" href="' + esc(safeU) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 16) + ' Buka Tautan Asli</a>' : '';
       return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + Pages.embedLive(emb, m.judul, locked) + '</div>', foot: extBtn + tutup, onClose: unguardE });
     }
-    return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + '<div class="embed embed-doc"><iframe src="' + esc(m.url) + '" title="' + esc(m.judul) + '" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>' + (staf ? '' : '<p class="hint mt8">Jika sumber eksternal tidak mendukung pratinjau langsung, hubungi pengajar untuk mengunggah dalam format PDF atau tautan YouTube/Google Drive.</p>') + '</div>', foot: (staf ? '<a class="btn sec" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 16) + ' Buka Tautan</a>' : '') + tutup, onClose: unguardE });
+    return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + '<div class="embed embed-doc"><iframe src="' + esc(safeU) + '" title="' + esc(m.judul) + '" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-presentation"></iframe></div>' + (staf ? '' : '<p class="hint mt8">Jika sumber eksternal tidak mendukung pratinjau langsung, hubungi pengajar untuk mengunggah dalam format PDF atau tautan YouTube/Google Drive.</p>') + '</div>', foot: (staf ? '<a class="btn sec" href="' + esc(safeU) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 16) + ' Buka Tautan</a>' : '') + tutup, onClose: unguardE });
   }
 
   Ui.sibuk(el, true, 'Memuat...'); var r = await Api.call('file.ambil', { tipe: 'materi', id: m.id, mode: 'view' }); Ui.sibuk(el, false);
   if (!r.success) return Ui.toast(r.message || 'Gagal memuat materi.', 'err');
   var mime = String(r.data.mime || '').toLowerCase(), unguard = Pages._guardOn(locked), blobUrl = '';
-  var cleanup = function () { unguard(); V.pdf = null; if (blobUrl) URL.revokeObjectURL(blobUrl); };
+  var cleanup = function () {
+    unguard();
+    if (V.pdf) {
+      V.pdf.runId = (V.pdf.runId || 0) + 1;
+      if (V.pdf.obs) { try { V.pdf.obs.disconnect(); } catch (e) { } }
+      if (V.pdf.doc && V.pdf.doc.destroy) { try { V.pdf.doc.destroy(); } catch (e) { } }
+      V.pdf = null;
+    }
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+  };
 
   if (m.jenis === 'pdf' || mime.indexOf('pdf') > -1) {
     var bodyPdf = '<div class="live-stage' + (locked ? ' protected-surface' : '') + '">' + badgeLock +
@@ -409,7 +486,7 @@ Acts.materiLihat = async function (el) {
   }
   if (m.jenis === 'video' || mime.indexOf('video/') === 0) {
     blobUrl = URL.createObjectURL(Pages.blobB64(r.data.mime, r.data.base64));
-    Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + '<div class="live-media-wrap"><video class="live-video" src="' + blobUrl + '" controls controlsList="nodownload noplaybackrate" disablePictureInPicture playsinline oncontextmenu="return false"></video>' + (locked ? Pages.wmHtml() : '') + '</div></div>', foot: unduhBtn + tutup, onClose: cleanup });
+    Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + '<div class="live-media-wrap"><video class="live-video" src="' + blobUrl + '" controls controlsList="nodownload" disablePictureInPicture playsinline oncontextmenu="return false"></video>' + (locked ? Pages.wmHtml() : '') + '</div></div>', foot: unduhBtn + tutup, onClose: cleanup });
     return;
   }
   if (m.jenis === 'audio' || mime.indexOf('audio/') === 0) {
@@ -450,19 +527,36 @@ Pages.tabTugas = function (k) {
   }).join('') + '</div>';
 };
 var FMT_PILIHAN = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'csv', 'txt', 'jpg', 'png', 'mp3', 'mp4', 'zip', 'js', 'py', 'html'];
+Pages.rubRowHtml = function (r) {
+  return '<div class="row gap8 rub-ed-row"><input class="inp sm grow rub-nama" maxlength="80" placeholder="Kriteria (mis. Ketepatan Konsep)" value="' + esc(r && r.nama || '') + '"><input type="number" min="1" max="100" class="inp sm rub-bobot" style="width:92px" placeholder="Bobot %" value="' + esc(r && r.bobot || '') + '"><button type="button" class="iconbtn" data-act="rubHapus" aria-label="Hapus kriteria">' + ico('x', 16) + '</button></div>';
+};
 Acts.tugasForm = function (el) {
-  var b = S.boot, X = K.ix(b), id = el.dataset.id, t = id ? X.tugas[id] : { format: K.app().FORMAT_BAWAAN || 'pdf,docx,jpg,png', maks_mb: Number(K.app().MAKS_MB_BAWAAN) || 10 }, pt = id ? t.pertemuan_id : el.dataset.pt, sel = String(t.format || '').split(',');
-  var body = '<div class="fld"><label>Judul tugas *</label><input class="inp" id="tf-judul" value="' + esc(t.judul || '') + '"></div><div class="fld"><label>Instruksi</label><textarea class="txt" id="tf-ins" maxlength="2000">' + esc(t.instruksi || '') + '</textarea></div>' +
+  var b = S.boot, X = K.ix(b), id = el.dataset.id, t = id ? X.tugas[id] : { format: K.app().FORMAT_BAWAAN || 'pdf,docx,jpg,png', maks_mb: Number(K.app().MAKS_MB_BAWAAN) || 10, kkm: 75 }, pt = id ? t.pertemuan_id : el.dataset.pt, sel = String(t.format || '').split(',');
+  var rub = []; try { rub = t.rubrik ? JSON.parse(t.rubrik) : []; } catch (e) { rub = []; }
+  var body = '<div class="fld"><label>Judul tugas *</label><input class="inp" id="tf-judul" value="' + esc(t.judul || '') + '"></div><div class="fld"><label>Instruksi</label>' + Ui.mdBar('tf-ins') + '<textarea class="txt" id="tf-ins" maxlength="2000">' + esc(t.instruksi || '') + '</textarea></div>' +
     '<div class="fld"><label>Format file yang diizinkan</label><div class="chips" id="tf-fmt">' + FMT_PILIHAN.map(function (f) { return '<button type="button" class="chip ' + (sel.indexOf(f) > -1 ? 'on' : '') + '" aria-pressed="' + (sel.indexOf(f) > -1) + '" data-act="tfFmt">' + f + '</button>'; }).join('') + '</div></div>' +
     '<div class="g g2" style="gap:12px"><div class="fld"><label>Waktu mulai (' + Wkt.zona() + ')</label><input type="datetime-local" class="inp" id="tf-mulai" value="' + Wkt.toInp(t.mulai) + '"></div><div class="fld"><label>Waktu tenggat (' + Wkt.zona() + ')</label><input type="datetime-local" class="inp" id="tf-tenggat" value="' + Wkt.toInp(t.tenggat) + '"></div></div>' +
-    '<div class="fld"><label>Batas ukuran (MB)</label><input type="number" min="1" max="10" class="inp" id="tf-mb" value="' + esc(t.maks_mb) + '"><span class="hint">Maksimal 10 MB. File lebih besar dikumpulkan lewat tautan.</span></div>' +
+    '<div class="g g2" style="gap:12px"><div class="fld"><label>Batas ukuran (MB)</label><input type="number" min="1" max="10" class="inp" id="tf-mb" value="' + esc(t.maks_mb) + '"></div><div class="fld"><label>KKM / Ambang Lulus (0–100)</label><input type="number" min="0" max="100" class="inp" id="tf-kkm" value="' + esc(t.kkm == null || t.kkm === '' ? 75 : t.kkm) + '"></div></div>' +
+    '<div class="fld"><div class="row sp"><label>Rubrik Penilaian (opsional)</label><button type="button" class="btn soft sm" data-act="rubTambah">' + ico('plus', 14) + ' Kriteria</button></div><div id="tf-rub" class="col" style="gap:8px">' + rub.map(Pages.rubRowHtml).join('') + '</div><span class="hint">Contoh: Pemahaman (40%), Analisis (40%), Kerapian (20%). Nilai akhir otomatis dihitung tertimbang saat menilai.</span></div>' +
     (id ? '<div><button class="btn red sm" data-act="tugasHapus" data-id="' + esc(id) + '">' + ico('trash', 14) + ' Hapus tugas</button></div>' : '');
-  Ui.modal({ title: id ? 'Ubah Tugas' : 'Buat Tugas', body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="tugasSimpan" data-id="' + esc(id || '') + '" data-pt="' + esc(pt) + '">Simpan</button>' });
+  Ui.modal({ title: id ? 'Ubah Tugas' : 'Buat Tugas', size: 'lg', body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="tugasSimpan" data-id="' + esc(id || '') + '" data-pt="' + esc(pt) + '">Simpan</button>' });
 };
+Acts.rubTambah = function () {
+  var box = document.getElementById('tf-rub');
+  if (!box || box.children.length >= 10) return Ui.toast('Maksimal 10 kriteria rubrik.', 'warn');
+  box.insertAdjacentHTML('beforeend', Pages.rubRowHtml({ nama: '', bobot: '' }));
+};
+Acts.rubHapus = function (el) { var row = el.closest('.rub-ed-row'); if (row) row.remove(); };
 Acts.tfFmt = function (el) { el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); };
 Acts.tugasSimpan = async function (el) {
   var id = el.dataset.id, b = S.boot, fmt = Array.prototype.map.call(document.querySelectorAll('#tf-fmt .chip.on'), function (c) { return c.textContent; }).join(',');
-  var data = { id: id || undefined, pertemuan_id: el.dataset.pt, judul: F('tf-judul').trim(), instruksi: F('tf-ins'), format: fmt, maks_mb: Number(F('tf-mb')) || 10, mulai: Wkt.fromInp(F('tf-mulai')), tenggat: Wkt.fromInp(F('tf-tenggat')) };
+  var rub = [];
+  document.querySelectorAll('#tf-rub .rub-ed-row').forEach(function (row) {
+    var nm = row.querySelector('.rub-nama').value.trim(), bb = Number(row.querySelector('.rub-bobot').value) || 0;
+    if (nm && bb > 0) rub.push({ nama: nm, bobot: bb });
+  });
+  var kkmVal = F('tf-kkm') === '' ? 75 : Math.max(0, Math.min(100, Number(F('tf-kkm'))));
+  var data = { id: id || undefined, pertemuan_id: el.dataset.pt, judul: F('tf-judul').trim(), instruksi: F('tf-ins'), format: fmt, maks_mb: Number(F('tf-mb')) || 10, kkm: kkmVal, rubrik: rub, mulai: Wkt.fromInp(F('tf-mulai')), tenggat: Wkt.fromInp(F('tf-tenggat')) };
   if (!data.judul) return Ui.toast('Judul tugas wajib diisi.', 'err');
   if (!fmt) return Ui.toast('Pilih minimal satu format file.', 'err');
   if (data.mulai && data.tenggat && data.tenggat < data.mulai) return Ui.toast('Waktu tenggat tidak boleh lebih awal dari waktu mulai.', 'err');
@@ -488,14 +582,15 @@ Pages.tabPeserta = function (k) {
 };
 Acts.anggotaForm = function (el) {
   var kid = el.dataset.id, X = K.ix(S.boot), sudah = X.angByKelas[kid] || [], pool = K.pool().filter(function (u) { return sudah.indexOf(u.id) < 0; });
-  V.ang = { kid: kid, pool: pool, q: '', pilih: {} };
+  V.ang = { kid: kid, pool: pool, q: '', pilih: {}, lim: 80 };
   Ui.modal({ title: 'Tambah Peserta ke Kelas', size: 'lg', body: '<div class="iw"><span>' + ico('search', 18) + '</span><input class="inp" id="ag-q" placeholder="Cari nama peserta" data-in="agQ"></div><div id="ag-list" style="max-height:46vh;overflow:auto">' + Pages.agList() + '</div>', foot: '<span class="grow mute sm" id="ag-n">0 dipilih</span><button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="anggotaSimpan">Tambahkan</button>' });
 };
 Pages.agList = function () {
-  var a = V.ang, q = a.q.toLowerCase(), l = a.pool.filter(function (u) { return !q || (u.nama + ' ' + (u.email || '')).toLowerCase().indexOf(q) > -1; }).slice(0, 80);
-  return l.length ? l.map(function (u) { return '<label class="lrow click" style="cursor:pointer"><input type="checkbox" class="chk" style="width:18px;height:18px;accent-color:var(--pri)" data-ch="agPilih" data-id="' + esc(u.id) + '"' + (a.pilih[u.id] ? ' checked' : '') + '>' + Ui.avatar(u.nama, 's') + '<div class="grow"><div class="t">' + esc(u.nama) + '</div><div class="s">' + esc(K.jenjangNama(u.jenjang_id)) + '</div></div></label>'; }).join('') : Ui.empty('users', 'Tidak ada peserta yang bisa ditambahkan.');
+  var a = V.ang, q = a.q.toLowerCase(), all = a.pool.filter(function (u) { return !q || (u.nama + ' ' + (u.email || '')).toLowerCase().indexOf(q) > -1; }), lim = a.lim || 80, l = all.slice(0, lim);
+  return l.length ? l.map(function (u) { return '<label class="lrow click" style="cursor:pointer"><input type="checkbox" class="chk" style="width:18px;height:18px;accent-color:var(--pri)" data-ch="agPilih" data-id="' + esc(u.id) + '"' + (a.pilih[u.id] ? ' checked' : '') + '>' + Ui.avatar(u.nama, 's') + '<div class="grow"><div class="t">' + esc(u.nama) + '</div><div class="s">' + esc(K.jenjangNama(u.jenjang_id)) + '</div></div></label>'; }).join('') + (all.length > lim ? '<div class="tc" style="padding:10px"><button type="button" class="btn soft sm" data-act="agLebih">Tampilkan lebih banyak (' + lim + ' / ' + all.length + ')</button></div>' : '') : Ui.empty('users', 'Tidak ada peserta yang bisa ditambahkan.');
 };
-Acts.agQ = Ui.debounce(function (el) { V.ang.q = el.value; document.getElementById('ag-list').innerHTML = Pages.agList(); }, 100);
+Acts.agLebih = function () { V.ang.lim = (V.ang.lim || 80) + 80; document.getElementById('ag-list').innerHTML = Pages.agList(); };
+Acts.agQ = Ui.debounce(function (el) { V.ang.q = el.value; V.ang.lim = 80; document.getElementById('ag-list').innerHTML = Pages.agList(); }, 100);
 Acts.agPilih = function (el) { if (el.checked) V.ang.pilih[el.dataset.id] = 1; else delete V.ang.pilih[el.dataset.id]; document.getElementById('ag-n').textContent = Object.keys(V.ang.pilih).length + ' dipilih'; };
 Acts.anggotaSimpan = async function (el) {
   var a = V.ang, ids = Object.keys(a.pilih), b = S.boot; if (!ids.length) return Ui.toast('Pilih minimal satu peserta.', 'err');
@@ -513,16 +608,19 @@ Acts.anggotaHapus = async function (el) {
 Pages.pertemuanDetail = function (parts) {
   if (S.me.role === 'peserta' || S.me.role === 'ortu') return Pages.ruang(parts);
   var b = S.boot, X = K.ix(b), p = X.pt[parts[1]];
-  if (!p) return P.pesanKosong('Pertemuan tidak ditemukan.') + '<a class="btn sec mt16" href="#/pertemuan">' + ico('arrowL', 16) + ' Kembali</a>';
+  if (!p || !X.kelas[p.kelas_id]) return P.pesanKosong('Pertemuan tidak ditemukan.') + '<a class="btn sec mt16" href="#/pertemuan">' + ico('arrowL', 16) + ' Kembali</a>';
   var k = X.kelas[p.kelas_id], ms = X.materiByPt[p.id] || [], ts = X.tugasByPt[p.id] || [], pts = X.ptByKelas[k.id] || [];
   var idx = pts.findIndex(function (x) { return x.id === p.id; });
   var prevP = idx > 0 ? { p: pts[idx - 1] } : null, nextP = idx >= 0 && idx < pts.length - 1 ? { p: pts[idx + 1] } : null;
   var head = P.crumb([['Kelas', '#/kelas'], [k.nama, '#/kelas/' + k.id], ['Pertemuan ' + p.urutan]]) + '<div class="row wrap mb" style="gap:16px;align-items:flex-start"><a class="iconbtn" style="background:var(--surface);border:1px solid var(--line)" href="#/kelas/' + esc(k.id) + '" aria-label="Kembali">' + ico('arrowL') + '</a><div class="grow"><div class="row gap8 wrap sm"><span class="pill">' + esc(k.nama) + '</span>' + Ui.badge(p.status) + '</div><h1 style="margin-top:6px">Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1>' + (p.buka ? '<div class="mmeta" style="font-size:13px"><span>' + ico('calendar', 14) + ' Buka: ' + esc(Wkt.fmt(p.buka)) + '</span></div>' : '') + '</div><button class="btn sec" data-act="ptForm" data-id="' + esc(p.id) + '">' + ico('edit', 16) + ' Ubah pertemuan</button></div>';
   var desk = p.deskripsi ? '<section class="card mb"><h3 style="margin-bottom:6px">Deskripsi</h3><p class="ink2 pre">' + esc(p.deskripsi) + '</p></section>' : '';
   var mat = '<section class="card"><div class="chead"><span class="ibox teal">' + ico('folder') + '</span><h2 class="grow">Materi (' + ms.length + ')</h2><button class="btn soft sm" data-act="materiForm" data-pt="' + esc(p.id) + '">' + ico('plus', 14) + ' Tambah</button></div>' + (ms.length ? '<div class="col" style="gap:8px">' + ms.map(Pages.fileRow).join('') + '</div>' : Ui.empty('folder', 'Belum ada materi.')) + '</section>';
-  var tug = '<section class="card"><div class="chead"><span class="ibox amb">' + ico('clipboard') + '</span><h2 class="grow">Tugas (' + ts.length + ')</h2><button class="btn soft sm" data-act="tugasForm" data-pt="' + esc(p.id) + '">' + ico('plus', 14) + ' Tambah</button></div>' + (ts.length ? '<div class="col" style="gap:8px">' + ts.map(function (t) { return '<div class="filechip"><span class="fico">' + ico('clipboard', 20) + '</span><div class="grow"><div class="b trunc">' + esc(t.judul) + '</div><div class="sm mute">' + (t.mulai ? 'Mulai ' + esc(Wkt.fmt(t.mulai)) + ' · ' : '') + 'Tenggat ' + esc(Wkt.fmt(t.tenggat)) + ' · ' + esc((t.format || '').toUpperCase().replace(/,/g, ', ')) + ' · maks ' + t.maks_mb + ' MB</div></div><button class="iconbtn" aria-label="Ubah tugas ' + esc(t.judul) + '" data-act="tugasForm" data-id="' + esc(t.id) + '">' + ico('edit', 18) + '</button></div>'; }).join('') + '</div>' : Ui.empty('clipboard', 'Belum ada tugas.')) + '</section>';
+  var tug = '<section class="card"><div class="chead"><span class="ibox amb">' + ico('clipboard') + '</span><h2 class="grow">Tugas (' + ts.length + ')</h2><button class="btn soft sm" data-act="tugasForm" data-pt="' + esc(p.id) + '">' + ico('plus', 14) + ' Tambah</button></div>' + (ts.length ? '<div class="col" style="gap:8px">' + ts.map(function (t) { return '<div class="filechip"><span class="fico">' + ico('clipboard', 20) + '</span><div class="grow"><div class="b trunc">' + esc(t.judul) + '</div><div class="sm mute">' + (t.mulai ? 'Mulai ' + esc(Wkt.fmt(t.mulai)) + ' · ' : '') + 'Tenggat ' + esc(Wkt.fmt(t.tenggat)) + ' · KKM ' + (t.kkm == null || t.kkm === '' ? 75 : t.kkm) + ' · maks ' + t.maks_mb + ' MB</div></div><button class="iconbtn" aria-label="Ubah tugas ' + esc(t.judul) + '" data-act="tugasForm" data-id="' + esc(t.id) + '">' + ico('edit', 18) + '</button></div>'; }).join('') + '</div>' : Ui.empty('clipboard', 'Belum ada tugas.')) + '</section>';
+  var qs = X.kuisByPt[p.id] || [];
+  var kuisSec = '<section class="card"><div class="chead"><span class="ibox vio">' + ico('award') + '</span><h2 class="grow">Kuis & Ujian (' + qs.length + ')</h2><button class="btn soft sm" data-act="kuisForm" data-pt="' + esc(p.id) + '">' + ico('plus', 14) + ' Buat Kuis</button></div>' + (qs.length ? '<div class="col" style="gap:8px">' + qs.map(Pages.kuisRowStaf).join('') + '</div>' : Ui.empty('award', 'Belum ada kuis pada pertemuan ini.')) + '</section>';
+  var presLink = '<section class="card row sp wrap" style="gap:10px"><div class="row gap8"><span class="ibox ok">' + ico('calendar') + '</span><div><div class="b">Presensi Pertemuan</div><div class="sm mute">Buka kode check-in mandiri atau catat kehadiran peserta.</div></div></div><a class="btn soft sm" href="#/kelas/' + esc(k.id) + '/presensi">' + ico('calendar', 15) + ' Kelola Presensi</a></section>';
   V.sel = p.id;
-  return head + desk + '<div class="g g75"><div class="col" style="gap:20px">' + mat + tug + '</div>' + Pages.panelSyarat(k, X, pts, p.id) + '</div>' + P.ptNav(prevP, nextP, 'pertemuan');
+  return head + desk + '<div class="g g75"><div class="col" style="gap:20px">' + mat + tug + kuisSec + presLink + '</div>' + Pages.panelSyarat(k, X, pts, p.id) + '</div>' + P.ptNav(prevP, nextP, 'pertemuan');
 };
 
 /* =================== PERTEMUAN & MATERI (DAFTAR) =================== */
@@ -545,7 +643,7 @@ Pages.jalurList = function () {
   return P.head('Jalur Belajar', 'Rancang tujuan dan arah belajar yang dipakai kelas.', '<button class="btn" data-act="jalurForm">' + ico('plus', 16) + ' Tambah Jalur</button>') +
     (b.jalur.length ? '<div class="g g3">' + b.jalur.map(function (j) {
       var pakai = b.kelas.filter(function (k) { return k.jalur_id === j.id; });
-      return '<section class="card"><div class="row sp" style="margin-bottom:10px"><span class="ibox">' + ico('route') + '</span><div class="row gap8"><button class="iconbtn" data-act="jalurForm" data-id="' + esc(j.id) + '" aria-label="Ubah">' + ico('edit', 18) + '</button>' + (S.me.role === 'admin' ? '<button class="iconbtn" data-act="jalurHapus" data-id="' + esc(j.id) + '" aria-label="Hapus">' + ico('trash', 18) + '</button>' : '') + '</div></div><h3>' + esc(j.nama) + '</h3><div class="sm mute" style="margin:2px 0 8px">' + esc(K.jenjangNama(j.jenjang_id)) + '</div><p class="ink2 sm" style="min-height:40px">' + esc(j.tujuan || 'Belum ada tujuan belajar.') + '</p><div class="mt16 sm"><b>' + pakai.length + '</b> kelas memakai jalur ini' + (pakai.length ? ':<div class="chips mt8">' + pakai.slice(0, 3).map(function (k) { return '<a class="pill" href="#/kelas/' + esc(k.id) + '">' + esc(k.nama.length > 20 ? k.nama.slice(0, 20) + '…' : k.nama) + '</a>'; }).join('') + '</div>' : '') + '</div></section>';
+      return '<section class="card"><div class="row sp" style="margin-bottom:10px"><span class="ibox">' + ico('route') + '</span>' + (S.me.role === 'admin' ? '<div class="row gap8"><button class="iconbtn" data-act="jalurForm" data-id="' + esc(j.id) + '" aria-label="Ubah">' + ico('edit', 18) + '</button><button class="iconbtn" data-act="jalurHapus" data-id="' + esc(j.id) + '" aria-label="Hapus">' + ico('trash', 18) + '</button></div>' : '') + '</div><h3>' + esc(j.nama) + '</h3><div class="sm mute" style="margin:2px 0 8px">' + esc(K.jenjangNama(j.jenjang_id)) + '</div><p class="ink2 sm" style="min-height:40px">' + esc(j.tujuan || 'Belum ada tujuan belajar.') + '</p><div class="mt16 sm"><b>' + pakai.length + '</b> kelas memakai jalur ini' + (pakai.length ? ':<div class="chips mt8">' + pakai.slice(0, 3).map(function (k) { return '<a class="pill" href="#/kelas/' + esc(k.id) + '">' + esc(k.nama.length > 20 ? k.nama.slice(0, 20) + '…' : k.nama) + '</a>'; }).join('') + '</div>' : '') + '</div></section>';
     }).join('') + '</div>' : P.pesanKosong('Belum ada jalur belajar. Buat jalur pertama Anda.'));
 };
 Acts.jalurForm = function (el) {

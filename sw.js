@@ -1,9 +1,25 @@
 /** sw.js - Service Worker PWA LMS TERPADU (network-first untuk app shell, bypass penuh untuk API GAS). */
-var CACHE_NAME = 'lms-pwa-v17';
+var CACHE_NAME = 'lms-pwa-v19';
 var CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './css/style.css?v=19',
+  './js/config.js?v=19',
+  './js/cfg.js?v=19',
+  './js/icons.js?v=19',
+  './js/api.js?v=19',
+  './js/ui.js?v=19',
+  './js/store.js?v=19',
+  './js/pages-dash.js?v=19',
+  './js/pages-kelas.js?v=19',
+  './js/pages-kuis.js?v=19',
+  './js/pages-presensi.js?v=19',
+  './js/pages-nilai.js?v=19',
+  './js/pages-notif.js?v=19',
+  './js/pages-admin.js?v=19',
+  './js/pages-peserta.js?v=19',
+  './js/app.js?v=19',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/login-bg.jpg'
