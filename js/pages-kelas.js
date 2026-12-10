@@ -198,14 +198,46 @@ Acts.ptHapus = async function (el) {
 
 /* ---------- tab Materi ---------- */
 K.ytId = function (u) { var m = String(u || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/))([\w-]{11})/); return m ? m[1] : ''; };
-Pages.embedYt = function (id, judul) { return '<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) + '" title="Video: ' + esc(judul) + '" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'; };
+K.embedInfo = function (u) {
+  u = String(u || '').trim(); if (!u) return null;
+  var yt = K.ytId(u);
+  if (yt) return { kind: 'yt', src: 'https://www.youtube-nocookie.com/embed/' + yt + '?rel=0&modestbranding=1', aspect: '16/9' };
+  var vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vm) return { kind: 'vimeo', src: 'https://player.vimeo.com/video/' + vm[1] + '?dnt=1', aspect: '16/9' };
+  var gd = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([\w-]{15,})/);
+  if (gd) return { kind: 'drive', src: 'https://drive.google.com/file/d/' + gd[1] + '/preview', aspect: '16/10' };
+  var gs = u.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]{15,})/);
+  if (gs) return { kind: 'gdocs', src: 'https://docs.google.com/' + gs[1] + '/d/' + gs[2] + '/preview', aspect: gs[1] === 'presentation' ? '16/10' : '4/3' };
+  return null;
+};
+Pages.embedYt = function (id, judul) { return '<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) + '?rel=0&modestbranding=1" title="Video: ' + esc(judul) + '" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'; };
+Pages.embedLive = function (info, judul, locked) {
+  if (!info) return '';
+  var cls = info.kind === 'drive' || info.kind === 'gdocs' ? 'embed embed-doc' : 'embed';
+  var shield = locked && (info.kind === 'drive' || info.kind === 'gdocs') ? '<div class="drive-shield" aria-hidden="true" title="Mode hanya lihat"></div>' : '';
+  return '<div class="' + cls + '" oncontextmenu="return false"><iframe src="' + esc(info.src) + '" title="' + esc(judul) + '" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>' + shield + '</div>';
+};
+Pages.wmHtml = function () {
+  var u = S.me || {}, txt = esc((u.nama || 'Peserta') + (u.email ? ' · ' + u.email : ''));
+  var cells = ''; for (var i = 0; i < 9; i++) cells += '<span>' + txt + '</span>';
+  return '<div class="wm-layer" aria-hidden="true">' + cells + '</div>';
+};
 Pages.fileRow = function (m) {
-  var staf = S.me.role === 'admin' || S.me.role === 'pengajar', yt = m.url ? K.ytId(m.url) : '', ikon = m.jenis === 'teks' ? 'filetext' : Ui.jenisIkon(m.jenis), aksi;
-  var btn = function (act, label, icon) { return '<button class="btn soft sm" data-act="' + act + '" data-id="' + esc(m.id) + '" data-tipe="materi">' + ico(icon, 14) + ' ' + label + '</button>'; };
-  if (m.jenis === 'teks') aksi = btn('materiLihat', 'Baca', 'eye');
-  else if (m.ada_file) aksi = ((m.jenis === 'gambar' || m.jenis === 'pdf') ? btn('materiLihat', 'Lihat', 'eye') : '') + btn('ambilFile', 'Unduh', 'download');
-  else aksi = (yt ? btn('materiLihat', 'Putar', 'play') : '') + '<a class="btn soft sm" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 14) + ' Buka</a>';
-  return '<div class="filechip"><span class="fico">' + ico(ikon, 20) + '</span><div class="grow"><div class="b trunc">' + esc(m.judul) + '</div><div class="sm mute">' + (m.jenis === 'teks' ? 'bacaan' : esc(m.jenis)) + (m.ukuran ? ' · ' + Ui.ukuran(m.ukuran) : '') + '</div></div><div class="row gap8 wrap" style="justify-content:flex-end">' + aksi + '</div>' +
+  var staf = S.me.role === 'admin' || S.me.role === 'pengajar', emb = m.url ? K.embedInfo(m.url) : null, ikon = m.jenis === 'teks' ? 'filetext' : Ui.jenisIkon(m.jenis), aksi;
+  var btn = function (act, label, icon) { return '<button type="button" class="btn soft sm" data-act="' + act + '" data-id="' + esc(m.id) + '" data-tipe="materi">' + ico(icon, 14) + ' ' + label + '</button>'; };
+  if (m.jenis === 'teks') {
+    aksi = btn('materiLihat', staf ? 'Baca' : 'Baca Live', 'eye');
+  } else if (m.ada_file) {
+    var lbl = m.jenis === 'video' ? 'Tonton Live' : m.jenis === 'audio' ? 'Dengar Live' : 'Lihat Live';
+    var ic = m.jenis === 'video' || m.jenis === 'audio' ? 'play' : 'eye';
+    if (staf) aksi = ((m.jenis === 'gambar' || m.jenis === 'pdf' || m.jenis === 'video' || m.jenis === 'audio' || m.jenis === 'kode') ? btn('materiLihat', 'Lihat', ic) : '') + btn('ambilFile', 'Unduh', 'download');
+    else aksi = btn('materiLihat', lbl, ic);
+  } else {
+    if (staf) aksi = (emb ? btn('materiLihat', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'Putar' : 'Pratinjau', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'play' : 'eye') : '') + '<a class="btn soft sm" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 14) + ' Buka</a>';
+    else if (emb) aksi = btn('materiLihat', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'Tonton Live' : 'Lihat Live', emb.kind === 'yt' || emb.kind === 'vimeo' ? 'play' : 'eye');
+    else aksi = btn('materiLihat', 'Lihat Live', 'eye');
+  }
+  return '<div class="filechip"><span class="fico">' + ico(ikon, 20) + '</span><div class="grow"><div class="b trunc">' + esc(m.judul) + '</div><div class="sm mute">' + (m.jenis === 'teks' ? 'bacaan' : esc(m.jenis)) + (m.ukuran ? ' · ' + Ui.ukuran(m.ukuran) : '') + (!staf ? ' · Hanya lihat' : '') + '</div></div><div class="row gap8 wrap" style="justify-content:flex-end">' + aksi + '</div>' +
     (staf ? '<button class="iconbtn" data-act="materiForm" data-id="' + esc(m.id) + '" aria-label="Ubah materi ' + esc(m.judul) + '">' + ico('edit', 18) + '</button><button class="iconbtn" data-act="materiHapus" data-id="' + esc(m.id) + '" aria-label="Hapus materi ' + esc(m.judul) + '">' + ico('trash', 18) + '</button>' : '') + '</div>';
 };
 Pages.tabMateri = function (k) {
@@ -220,8 +252,8 @@ Acts.materiForm = function (el) {
   var maks = Number(K.app().MAKS_MB_BAWAAN) || 10, id = el.dataset.id, m = id ? S.boot.materi.find(function (x) { return x.id === id; }) : null, pt = m ? m.pertemuan_id : el.dataset.pt;
   var mode = m ? (m.jenis === 'teks' ? 'teks' : m.ada_file ? 'file' : 'link') : 'file', tabs = [['file', 'Unggah file'], ['link', 'Tautan'], ['teks', 'Teks / Bacaan']];
   var body = '<div class="tabs" style="align-self:flex-start" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="' + (t[0] === mode ? 'on' : '') + '" aria-selected="' + (t[0] === mode) + '" data-act="mfTab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="fld"><label>Judul materi *</label><input class="inp" id="mf-judul" value="' + esc(m ? m.judul : '') + '" placeholder="Contoh: Modul Pecahan (PDF)"></div>' +
-    '<div id="mf-file"' + (mode === 'file' ? '' : ' hidden') + '>' + (m && m.ada_file ? '<div class="callout info" style="margin-bottom:10px">' + ico('info', 18) + '<div>File saat ini dipakai. Pilih file baru hanya bila ingin menggantinya; file lama otomatis dibuang.</div></div>' : '') + '<input type="file" id="mf-input" hidden data-ch="mfFile"><button type="button" class="dz" data-act="mfPilih" data-for="mf-input">' + ico('upload', 26) + '<div class="b" style="margin-top:6px" id="mf-nama">' + (m && m.ada_file ? 'Klik untuk mengganti file' : 'Klik untuk memilih file') + '</div><div class="hint">PDF, dokumen, slide, lembar kerja, audio, gambar, kode (maks ' + maks + ' MB)</div></button></div>' +
-    '<div id="mf-link"' + (mode === 'link' ? '' : ' hidden') + ' class="fld"><label>Tautan (Drive, YouTube, dll.) *</label><input class="inp" id="mf-url" placeholder="https://" value="' + esc(m && !m.ada_file ? m.url : '') + '"><span class="hint">Tautan YouTube otomatis tampil sebagai pemutar video di Ruang Pertemuan.</span></div>' +
+    '<div id="mf-file"' + (mode === 'file' ? '' : ' hidden') + '>' + (m && m.ada_file ? '<div class="callout info" style="margin-bottom:10px">' + ico('info', 18) + '<div>File saat ini dipakai. Pilih file baru hanya bila ingin menggantinya; file lama otomatis dibuang.</div></div>' : '') + '<input type="file" id="mf-input" hidden data-ch="mfFile"><button type="button" class="dz" data-act="mfPilih" data-for="mf-input">' + ico('upload', 26) + '<div class="b" style="margin-top:6px" id="mf-nama">' + (m && m.ada_file ? 'Klik untuk mengganti file' : 'Klik untuk memilih file') + '</div><div class="hint">Disarankan PDF, gambar, audio, atau video (maks ' + maks + ' MB) agar tampil live & tidak bisa diunduh peserta.</div></button></div>' +
+    '<div id="mf-link"' + (mode === 'link' ? '' : ' hidden') + ' class="fld"><label>Tautan (YouTube, Google Slides/Docs/Drive, Vimeo) *</label><input class="inp" id="mf-url" placeholder="https://" value="' + esc(m && !m.ada_file ? m.url : '') + '"><span class="hint">Tautan YouTube, Vimeo, dan Google Drive/Docs/Slides otomatis diputar/dibaca live di dalam aplikasi tanpa tombol unduh untuk peserta.</span></div>' +
     '<div id="mf-teks"' + (mode === 'teks' ? '' : ' hidden') + ' class="fld"><label>Isi bacaan *</label><textarea class="txt" id="mf-isi" maxlength="5000" style="min-height:160px" placeholder="Tulis ringkasan materi, langkah-langkah, atau catatan singkat...">' + esc(m ? m.isi : '') + '</textarea><span class="hint">Maksimal 5000 karakter. Baris baru dipertahankan.</span></div>';
   Ui.modal({ title: id ? 'Ubah Materi' : 'Tambah Materi', body: body, foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn" data-act="materiSimpan" data-id="' + esc(id || '') + '" data-pt="' + esc(pt) + '">Simpan</button>' });
   V.mfMode = mode; V.mfFile = null;
@@ -242,20 +274,155 @@ Acts.materiSimpan = async function (el) {
   var r = await K.aksi('materi.simpan', data, { btn: el, label: V.mfFile ? 'Mengunggah...' : 'Menyimpan...' }); if (!r) return;
   Ui.closeModal(); b = S.boot; if (id) b.materi = b.materi.map(function (x) { return x.id === id ? r.data : x; }); else b.materi.push(r.data); K.dirty(); K.save(); Ui.render();
 };
-/** Pratinjau: teks, video YouTube, gambar, dan PDF langsung di dalam aplikasi. */
-Pages.blobB64 = function (mime, b64) { var bin = atob(b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr], { type: mime || 'application/octet-stream' }); };
+/** Pratinjau live view-only: PDF.js canvas, gambar ber-watermark, video/audio live, bacaan teks, dan embed. */
+Pages.bytesB64 = function (b64) { var bin = atob(b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return arr; };
+Pages.blobB64 = function (mime, b64) { return new Blob([Pages.bytesB64(b64)], { type: mime || 'application/octet-stream' }); };
+Pages._pdfLib = null;
+Pages.muatPdfJs = function () {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (Pages._pdfLib) return Pages._pdfLib;
+  Pages._pdfLib = new Promise(function (res, rej) {
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = function () {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        res(window.pdfjsLib);
+      } else rej(new Error('PDF viewer gagal dimuat'));
+    };
+    s.onerror = function () { Pages._pdfLib = null; rej(new Error('Gagal memuat pembaca PDF')); };
+    document.head.appendChild(s);
+  });
+  return Pages._pdfLib;
+};
+Pages._guardOn = function (locked) {
+  if (!locked) return function () { };
+  var onKey = function (e) {
+    var k = (e.key || '').toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (k === 's' || k === 'p' || k === 'u')) { e.preventDefault(); Ui.toast('Materi ini dilindungi dalam mode hanya lihat.', 'warn'); }
+  };
+  var onCtx = function (e) { if (e.target.closest && e.target.closest('.live-stage')) e.preventDefault(); };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('contextmenu', onCtx);
+  return function () { document.removeEventListener('keydown', onKey); document.removeEventListener('contextmenu', onCtx); };
+};
+Pages.renderPdfLive = async function (b64, locked) {
+  var wrap = document.getElementById('pdf-pages'), info = document.getElementById('pdf-info'), zLbl = document.getElementById('pdf-zlbl');
+  if (!wrap) return;
+  try {
+    var lib = await Pages.muatPdfJs();
+    var doc = await lib.getDocument({ data: Pages.bytesB64(b64) }).promise;
+    V.pdf = { doc: doc, scale: 1.15, locked: locked };
+    var drawAll = async function () {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (info) info.textContent = doc.numPages + ' halaman';
+      if (zLbl) zLbl.textContent = Math.round(V.pdf.scale * 100) + '%';
+      wrap.innerHTML = '';
+      var maxW = Math.max(280, wrap.clientWidth - 28);
+      for (var i = 1; i <= doc.numPages; i++) {
+        var page = await doc.getPage(i);
+        var baseVp = page.getViewport({ scale: 1 });
+        var fit = Math.min(1.6, maxW / baseVp.width) * V.pdf.scale;
+        var vp = page.getViewport({ scale: fit });
+        var box = document.createElement('div'); box.className = 'pdf-page';
+        var cv = document.createElement('canvas');
+        cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);
+        cv.style.width = Math.floor(vp.width) + 'px'; cv.style.height = Math.floor(vp.height) + 'px';
+        var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+        box.appendChild(cv);
+        if (locked) box.insertAdjacentHTML('beforeend', Pages.wmHtml());
+        wrap.appendChild(box);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      }
+    };
+    V.pdf.draw = drawAll;
+    await drawAll();
+  } catch (err) {
+    wrap.innerHTML = Ui.empty('alert', 'Gagal merender dokumen PDF secara live. Periksa koneksi internet lalu coba lagi.');
+  }
+};
+Acts.pdfZoom = function (el) {
+  if (!V.pdf || !V.pdf.draw) return;
+  var d = Number(el.dataset.d || 0);
+  V.pdf.scale = Math.max(0.7, Math.min(1.8, Math.round((V.pdf.scale + d) * 100) / 100));
+  V.pdf.draw();
+};
+Pages.renderImgLive = function (mime, b64, locked) {
+  var cv = document.getElementById('live-img-cv'); if (!cv) return;
+  var url = URL.createObjectURL(Pages.blobB64(mime, b64)), img = new Image();
+  img.onload = function () {
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    var ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0);
+    if (locked && S.me) {
+      ctx.save();
+      ctx.font = '600 ' + Math.max(16, Math.round(cv.width / 32)) + 'px Inter,sans-serif';
+      ctx.fillStyle = 'rgba(15,23,42,0.16)';
+      ctx.translate(cv.width / 2, cv.height / 2);
+      ctx.rotate(-0.42);
+      var lbl = (S.me.nama || '') + ' · ' + (S.me.email || '');
+      for (var y = -cv.height; y <= cv.height; y += Math.max(110, Math.round(cv.height / 4))) {
+        ctx.fillText(lbl, -cv.width / 2, y);
+      }
+      ctx.restore();
+    }
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+};
 Acts.materiLihat = async function (el) {
   var d = K.D(), m = (d.materi || []).find(function (x) { return x.id === el.dataset.id; }); if (!m) return;
+  var staf = S.me.role === 'admin' || S.me.role === 'pengajar', locked = !staf;
   var tutup = '<button class="btn" data-act="modalX">Tutup</button>';
-  if (m.jenis === 'teks') return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="pre">' + esc(m.isi) + '</div>', foot: tutup });
-  var yt = !m.ada_file && m.url ? K.ytId(m.url) : '';
-  if (yt) return Ui.modal({ title: m.judul, size: 'lg', body: Pages.embedYt(yt, m.judul), foot: '<a class="btn sec" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 16) + ' Buka di YouTube</a>' + tutup });
-  Ui.sibuk(el, true, 'Memuat...'); var r = await Api.call('file.ambil', { tipe: 'materi', id: m.id }); Ui.sibuk(el, false);
-  if (!r.success) return Ui.toast(r.message || 'Gagal memuat file.', 'err');
-  var url = URL.createObjectURL(Pages.blobB64(r.data.mime, r.data.base64)), isi;
-  if (m.jenis === 'gambar') isi = '<img src="' + url + '" alt="' + esc(m.judul) + '" style="max-width:100%;border-radius:12px;display:block;margin:auto">';
-  else isi = '<iframe src="' + url + '" title="' + esc(m.judul) + '" style="width:100%;height:68vh;border:1px solid var(--line);border-radius:12px"></iframe><p class="hint mt8">Jika pratinjau tidak tampil di perangkat ini, gunakan tombol Unduh.</p>';
-  Ui.modal({ title: m.judul, size: 'lg', body: isi, foot: '<button class="btn sec" data-act="ambilFile" data-tipe="materi" data-id="' + esc(m.id) + '">' + ico('download', 16) + ' Unduh</button>' + tutup, onClose: function () { URL.revokeObjectURL(url); } });
+  var unduhBtn = staf && m.ada_file ? '<button class="btn sec" data-act="ambilFile" data-tipe="materi" data-id="' + esc(m.id) + '">' + ico('download', 16) + ' Unduh</button>' : '';
+  var badgeLock = locked ? '<div class="live-note">' + ico('lock', 14) + ' Mode baca live. Materi ini hanya dapat dilihat di aplikasi dan tidak dapat diunduh.</div>' : '';
+
+  if (m.jenis === 'teks') {
+    var unguardT = Pages._guardOn(locked);
+    return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage' + (locked ? ' protected-surface' : '') + '">' + badgeLock + '<div class="live-text pre">' + esc(m.isi) + '</div>' + (locked ? Pages.wmHtml() : '') + '</div>', foot: tutup, onClose: unguardT });
+  }
+  if (!m.ada_file && m.url) {
+    var emb = K.embedInfo(m.url), unguardE = Pages._guardOn(locked);
+    if (emb) {
+      var extBtn = staf ? '<a class="btn sec" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 16) + ' Buka Tautan Asli</a>' : '';
+      return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + Pages.embedLive(emb, m.judul, locked) + '</div>', foot: extBtn + tutup, onClose: unguardE });
+    }
+    return Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + '<div class="embed embed-doc"><iframe src="' + esc(m.url) + '" title="' + esc(m.judul) + '" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>' + (staf ? '' : '<p class="hint mt8">Jika sumber eksternal tidak mendukung pratinjau langsung, hubungi pengajar untuk mengunggah dalam format PDF atau tautan YouTube/Google Drive.</p>') + '</div>', foot: (staf ? '<a class="btn sec" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 16) + ' Buka Tautan</a>' : '') + tutup, onClose: unguardE });
+  }
+
+  Ui.sibuk(el, true, 'Memuat...'); var r = await Api.call('file.ambil', { tipe: 'materi', id: m.id, mode: 'view' }); Ui.sibuk(el, false);
+  if (!r.success) return Ui.toast(r.message || 'Gagal memuat materi.', 'err');
+  var mime = String(r.data.mime || '').toLowerCase(), unguard = Pages._guardOn(locked), blobUrl = '';
+  var cleanup = function () { unguard(); V.pdf = null; if (blobUrl) URL.revokeObjectURL(blobUrl); };
+
+  if (m.jenis === 'pdf' || mime.indexOf('pdf') > -1) {
+    var bodyPdf = '<div class="live-stage' + (locked ? ' protected-surface' : '') + '">' + badgeLock +
+      '<div class="live-bar"><span class="sm b" id="pdf-info">Memuat halaman...</span><div class="row gap8"><button type="button" class="btn soft sm" data-act="pdfZoom" data-d="-0.15" aria-label="Perkecil">-</button><span class="sm b" id="pdf-zlbl">115%</span><button type="button" class="btn soft sm" data-act="pdfZoom" data-d="0.15" aria-label="Perbesar">+</button></div></div>' +
+      '<div id="pdf-pages" class="pdf-pages">' + Ui.skel(2, 260) + '</div></div>';
+    Ui.modal({ title: m.judul, size: 'lg', body: bodyPdf, foot: unduhBtn + tutup, onClose: cleanup });
+    Pages.renderPdfLive(r.data.base64, locked);
+    return;
+  }
+  if (m.jenis === 'gambar' || mime.indexOf('image/') === 0) {
+    Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage' + (locked ? ' protected-surface' : '') + '">' + badgeLock + '<div class="live-img-box"><canvas id="live-img-cv" class="live-img-cv" aria-label="' + esc(m.judul) + '"></canvas></div></div>', foot: unduhBtn + tutup, onClose: cleanup });
+    Pages.renderImgLive(r.data.mime, r.data.base64, locked);
+    return;
+  }
+  if (m.jenis === 'video' || mime.indexOf('video/') === 0) {
+    blobUrl = URL.createObjectURL(Pages.blobB64(r.data.mime, r.data.base64));
+    Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + '<div class="live-media-wrap"><video class="live-video" src="' + blobUrl + '" controls controlsList="nodownload noplaybackrate" disablePictureInPicture playsinline oncontextmenu="return false"></video>' + (locked ? Pages.wmHtml() : '') + '</div></div>', foot: unduhBtn + tutup, onClose: cleanup });
+    return;
+  }
+  if (m.jenis === 'audio' || mime.indexOf('audio/') === 0) {
+    blobUrl = URL.createObjectURL(Pages.blobB64(r.data.mime, r.data.base64));
+    Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage">' + badgeLock + '<div class="live-audio-box"><span class="ibox" style="width:52px;height:52px">' + ico('music', 24) + '</span><div class="grow"><div class="b">' + esc(m.judul) + '</div><audio class="live-audio" src="' + blobUrl + '" controls controlsList="nodownload" oncontextmenu="return false"></audio></div></div></div>', foot: unduhBtn + tutup, onClose: cleanup });
+    return;
+  }
+  if (m.jenis === 'kode' || mime.indexOf('text/') === 0 || mime === 'application/json') {
+    var txt = ''; try { txt = new TextDecoder('utf-8').decode(Pages.bytesB64(r.data.base64)); } catch (e) { txt = atob(r.data.base64); }
+    Ui.modal({ title: m.judul, size: 'lg', body: '<div class="live-stage' + (locked ? ' protected-surface' : '') + '">' + badgeLock + '<pre class="live-code">' + esc(txt) + '</pre>' + (locked ? Pages.wmHtml() : '') + '</div>', foot: unduhBtn + tutup, onClose: cleanup });
+    return;
+  }
+  Ui.modal({ title: m.judul, body: '<div class="live-stage"><div class="callout info">' + ico('info', 18) + '<div>Format berkas ini (' + esc(m.jenis) + ') belum dapat ditampilkan live di browser. ' + (staf ? 'Gunakan format PDF/gambar/video atau Google Slides agar peserta dapat membacanya langsung.' : 'Hubungi pengajar agar materi disediakan dalam format PDF, gambar, video, atau tautan pratinjau.') + '</div></div></div>', foot: unduhBtn + tutup, onClose: cleanup });
 };
 Acts.materiHapus = async function (el) {
   var id = el.dataset.id, b = S.boot, m = b.materi.find(function (x) { return x.id === id; });
@@ -264,6 +431,8 @@ Acts.materiHapus = async function (el) {
   K.aksi('materi.hapus', { id: id }, { opt: function () { b.materi = b.materi.filter(function (x) { return x.id !== id; }); K.dirty(); }, undo: function () { b.materi = lama; K.dirty(); } });
 };
 Acts.ambilFile = async function (el) {
+  var staf = S.me.role === 'admin' || S.me.role === 'pengajar';
+  if (el.dataset.tipe === 'materi' && !staf) return Ui.toast('Materi hanya dapat dilihat secara langsung dan tidak dapat diunduh.', 'warn');
   Ui.sibuk(el, true, 'Menyiapkan...');
   var r = await Api.call('file.ambil', { tipe: el.dataset.tipe, id: el.dataset.id });
   Ui.sibuk(el, false);

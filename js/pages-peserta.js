@@ -39,9 +39,12 @@ Pages.ruang = function (parts) {
   var semuaKumpul = ts.every(function (t) { return K.kmpTerakhir(d, t.id); }), selesai = st === 'selesai';
   var head = '<div class="row wrap mb" style="gap:16px;align-items:flex-start">' + back + '<div class="grow"><div class="row gap8 wrap sm"><span class="pill">' + esc(k.nama) + '</span>' + Ui.badge(st) + '</div><h1 style="margin-top:6px">Pertemuan ' + p.urutan + ': ' + esc(p.judul) + '</h1></div></div>';
   var desk = p.deskripsi ? '<section class="card mb"><p class="ink2 pre">' + esc(p.deskripsi) + '</p></section>' : '';
-  var mat = '<section class="card mb"><div class="chead"><span class="ibox">' + ico('folder') + '</span><h2 class="grow">' + (sd ? 'Bahan Belajar' : 'Materi') + '</h2></div>' + (ms.length ? '<div class="g g2" style="gap:10px">' + ms.map(Pages.fileRow).join('') + '</div>' : Ui.empty('folder', 'Belum ada materi untuk pertemuan ini.')) + '</section>';
-  var emb = ms.filter(function (m) { return !m.ada_file && K.ytId(m.url); }).map(function (m) { return '<section class="card mb"><h3 style="margin-bottom:10px">' + ico('video', 18) + ' ' + esc(m.judul) + '</h3>' + Pages.embedYt(K.ytId(m.url), m.judul) + '</section>'; }).join('');
-  var baca = ms.filter(function (m) { return m.jenis === 'teks'; }).map(function (m) { return '<section class="card mb"><h3 style="margin-bottom:8px">' + ico('filetext', 18) + ' ' + esc(m.judul) + '</h3><div class="ink2 pre">' + esc(m.isi) + '</div></section>'; }).join('');
+  var mat = '<section class="card mb"><div class="chead"><span class="ibox">' + ico('folder') + '</span><h2 class="grow">' + (sd ? 'Bahan Belajar' : 'Materi') + '</h2><span class="badge b-pri">' + ico('lock', 12) + ' Hanya Lihat Live</span></div>' + (ms.length ? '<div class="g g2" style="gap:10px">' + ms.map(Pages.fileRow).join('') + '</div>' : Ui.empty('folder', 'Belum ada materi untuk pertemuan ini.')) + '</section>';
+  var emb = ms.filter(function (m) { return !m.ada_file && K.embedInfo(m.url); }).map(function (m) {
+    var info = K.embedInfo(m.url);
+    return '<section class="card mb"><div class="row sp wrap" style="margin-bottom:10px"><h3>' + ico(info.kind === 'yt' || info.kind === 'vimeo' ? 'video' : 'filetext', 18) + ' ' + esc(m.judul) + '</h3><span class="sm mute">Tonton / baca langsung</span></div>' + Pages.embedLive(info, m.judul, true) + '</section>';
+  }).join('');
+  var baca = ms.filter(function (m) { return m.jenis === 'teks'; }).map(function (m) { return '<section class="card mb protected-surface" oncontextmenu="return false"><h3 style="margin-bottom:8px">' + ico('filetext', 18) + ' ' + esc(m.judul) + '</h3><div class="ink2 pre">' + esc(m.isi) + '</div>' + Pages.wmHtml() + '</section>'; }).join('');
   var tug = ts.map(function (t) { return Pages.kartuTugas(d, t, ro, selesai); }).join('');
   var aksi = '';
   if (!ro) {

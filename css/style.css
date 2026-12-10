@@ -344,6 +344,28 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .mvbtn{width:30px;height:24px;border-radius:8px;display:grid;place-items:center;color:var(--ink2)} .mvbtn:not([disabled]):hover{background:var(--pri-x)} .mvbtn[disabled]{opacity:.3;cursor:not-allowed}
 .sortable{cursor:pointer;user-select:none} .sortable:hover{color:var(--pri)} .sortable .ar{opacity:.35;margin-left:4px} .sortable.on .ar{opacity:1;color:var(--pri)}
 .embed{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000} .embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.embed-doc{aspect-ratio:16/10;min-height:420px;background:var(--surface-sub);border:1px solid var(--line)}
+.drive-shield{position:absolute;top:0;right:0;width:72px;height:62px;z-index:5;background:transparent;cursor:default}
+/* Live View-Only Protected Material Viewer */
+.live-stage{position:relative;display:flex;flex-direction:column;gap:12px}
+.protected-surface{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.live-note{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--pri-x);color:var(--pri-d);font-size:12px;font-weight:600}
+.live-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface-sub);border:1px solid var(--line);position:sticky;top:0;z-index:6}
+.pdf-pages{display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;max-height:66vh;overflow:auto}
+.pdf-page{position:relative;background:#fff;box-shadow:0 4px 16px rgba(15,23,42,.12);border-radius:6px;overflow:hidden;line-height:0}
+.pdf-page canvas{display:block;max-width:100%;height:auto}
+.live-img-box{display:flex;justify-content:center;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;max-height:68vh;overflow:auto}
+.live-img-cv{max-width:100%;height:auto;border-radius:10px;display:block}
+.live-media-wrap{position:relative;border-radius:14px;overflow:hidden;background:#000}
+.live-video{width:100%;max-height:66vh;display:block;background:#000}
+.live-audio-box{display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;background:var(--surface-sub);border:1px solid var(--line)}
+.live-audio{width:100%;margin-top:8px}
+.live-text{padding:16px 18px;border-radius:12px;background:var(--surface-sub);border:1px solid var(--line);line-height:1.7;color:var(--ink)}
+.live-code{margin:0;padding:16px;border-radius:12px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;overflow:auto;max-height:64vh;white-space:pre-wrap;word-break:break-word}
+.wm-layer{position:absolute;inset:0;pointer-events:none;z-index:4;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;overflow:hidden}
+.wm-layer span{transform:rotate(-24deg);font-size:12px;font-weight:700;color:rgba(15,23,42,.12);white-space:nowrap;letter-spacing:.03em;user-select:none}
+html[data-theme="dark"] .wm-layer span{color:rgba(241,245,249,.12)}
+html[data-theme="dark"] .pdf-page .wm-layer span{color:rgba(15,23,42,.13)}
 .ach{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--pri-x)} .ach.off{opacity:.45;filter:grayscale(1)} .ach .ibox{width:36px;height:36px}
 .mnum{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:16px;background:var(--soft);color:var(--pri-d);flex:none}
 .mnum.ok{background:var(--ok-l);color:var(--ok)} .mnum.amb{background:var(--amb-l);color:var(--amb-ink)} .mnum.cur{background:var(--pri);color:#fff}
@@ -472,5 +494,5 @@ html[data-theme="dark"] .toast.ok{background:#14532d}
 html[data-theme="dark"] .toast.err{background:#7f1d1d}
 html[data-theme="dark"] .toast.warn{background:#78350f}
 
-@media print{.side,.top,.bnav,.toolbar,.btn,.pager{display:none!important} body{background:#fff}}
+@media print{.side,.top,.bnav,.toolbar,.btn,.pager,.protected-surface,.live-stage{display:none!important} body{background:#fff}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
