@@ -112,11 +112,13 @@
   function toast(msg, type) {
     var box = document.getElementById('toasts'), el = document.createElement('div');
     el.className = 'toast ' + (type || ''); el.innerHTML = ico(type === 'err' ? 'alert' : type === 'ok' ? 'circleCheck' : 'info', 18) + '<div>' + esc(msg) + '</div>';
-    box.appendChild(el); setTimeout(function () { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(function () { el.remove(); }, 300); }, type === 'err' ? 6000 : 3200);
+    box.appendChild(el); setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 220); }, type === 'err' ? 6000 : 3200);
   }
-  var modalStack = 0;
+  var modalStack = 0, modalCloseT = null;
+  function reducedMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function modal(o) {
     var ov = document.getElementById('overlay');
+    if (modalCloseT) { clearTimeout(modalCloseT); modalCloseT = null; }
     if (!ov.classList.contains('on')) Ui._ret = document.activeElement;   // kembalikan fokus ke pemicu saat ditutup
     ov.className = 'on' + (o.drawer ? ' drw' : '');
     ov.innerHTML = '<div class="modal ' + (o.drawer ? 'drawer ' : '') + (o.size || '') + '" role="dialog" aria-modal="true" aria-labelledby="modal-judul"><div class="mh"><h2 id="modal-judul">' + esc(o.title) + '</h2><button class="iconbtn" data-act="modalX" aria-label="Tutup">' + ico('x') + '</button></div><div class="mb2">' + o.body + '</div>' + (o.foot ? '<div class="mf">' + o.foot + '</div>' : '') + '</div>';
@@ -124,13 +126,21 @@
     var f = ov.querySelector('input:not([type=hidden]),select,textarea'); if (f && !o.noFocus) setTimeout(function () { try { f.focus(); } catch (e) { } }, 30);
     return ov;
   }
-  function closeModal() {
-    var ov = document.getElementById('overlay'); ov.className = ''; ov.innerHTML = '';
+  function finishCloseModal(ov) {
+    ov.className = ''; ov.innerHTML = '';
     var cb = Ui._onClose; Ui._onClose = null; if (cb) cb();
     var r = Ui._ret; Ui._ret = null; if (r && document.contains(r) && r.focus) { try { r.focus(); } catch (e) { } }
     if (Ui.flush) Ui.flush();
   }
-  function isModalOpen() { return document.getElementById('overlay').classList.contains('on'); }
+  function closeModal() {
+    var ov = document.getElementById('overlay');
+    if (!ov.classList.contains('on')) return;
+    if (modalCloseT) { clearTimeout(modalCloseT); modalCloseT = null; }
+    if (reducedMotion()) { finishCloseModal(ov); return; }
+    ov.classList.add('closing');
+    modalCloseT = setTimeout(function () { modalCloseT = null; finishCloseModal(ov); }, 165);
+  }
+  function isModalOpen() { var ov = document.getElementById('overlay'); return ov.classList.contains('on') && !ov.classList.contains('closing'); }
   function konfirmasi(msg, okLabel, bahaya, judul) {
     return new Promise(function (res) {
       modal({ title: judul || 'Konfirmasi', body: '<p>' + esc(msg) + '</p>', foot: '<button class="btn sec" data-act="modalX">Batal</button><button class="btn ' + (bahaya ? 'red' : '') + '" id="cfm-ok">' + esc(okLabel || 'Ya, lanjutkan') + '</button>', noFocus: true });
