@@ -200,6 +200,7 @@
             var oldH = hashStr(JSON.stringify(S.boot)), newH = hashStr(JSON.stringify(b.data.boot));
             S.me = b.data.me; K.setBoot(b.data.boot);
             if (oldH !== newH) Ui.safeRender();
+            if (window.App && App.cekPengumumanWajib && S.boot.pengumumanWajib && S.boot.pengumumanWajib.length) App.cekPengumumanWajib();
             if (S.nilai || S.lap) Sync.muatBerat();
           }
         }

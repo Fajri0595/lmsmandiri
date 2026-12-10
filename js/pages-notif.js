@@ -2,7 +2,7 @@
 var NT = { cfg: null, log: null, kontak: null, blasts: null, aud: null, ringkas: null, riwayat: null, timer: null };
 NT.reset = function () { NT.dev = null; NT.cfg = NT.log = NT.kontak = NT.blasts = NT.aud = NT.ringkas = NT.riwayat = null; NT.riwayatReq = 0; NT.logKey = NT.kontakKey = ''; clearInterval(NT.timer); NT.timer = null; NT.draf = {}; V.nt = { log: { status: '', kanal: '', event: '', cari: '', halaman: 1 }, kontak: { cari: '', role: '', jenjang_id: '', statusWA: '', optOut: '', masalah: '', halaman: 1 }, sel: {}, bl: { role: 'peserta', jenjang_id: '', kelas_id: '', statusWA: '', ids: {}, judul: '', pesan: '', batch: 20, jeda: '5' }, lastTab: '' }; };
 NT.reset();
-var NT_TAB = [['alur', 'Alur & Template', 'route'], ['blast', 'Blast WhatsApp', 'send'], ['log', 'Log & Antrean', 'filetext'], ['kontak', 'Kontak (CRM)', 'users'], ['konfigurasi', 'Konfigurasi', 'settings']];
+var NT_TAB = [['pengumuman', 'Pengumuman Pop-up', 'bell'], ['alur', 'Alur & Template', 'route'], ['blast', 'Blast WhatsApp', 'send'], ['log', 'Log & Antrean', 'filetext'], ['kontak', 'Kontak (CRM)', 'users'], ['konfigurasi', 'Konfigurasi', 'settings']];
 NT.sw = function (on, act, extra, label) { return '<button type="button" class="sw ' + (on ? 'on' : '') + '" role="switch" aria-checked="' + !!on + '" aria-label="' + esc(label || 'Saklar') + '" data-act="' + act + '" ' + (extra || '') + '></button>'; };
 NT.seg = function (opts, val, act, extra) { return '<div class="tabs" role="group">' + opts.map(function (o) { return '<button type="button" class="' + (String(val) === String(o) ? 'on' : '') + '" aria-pressed="' + (String(val) === String(o)) + '" data-act="' + act + '" data-v="' + o + '" ' + (extra || '') + '>' + o + '</button>'; }).join('') + '</div>'; };
 NT.sample = function () { var c = NT.cfg || {}; return { nama: 'Aisyah', peserta: 'Aisyah Putri', untuk: 'kamu', kelas: 'Matematika Kelas 4', pertemuan: 'Mengenal Pecahan', tugas: 'Tugas 1', tenggat: '30 Nov 2026, 23:59 WIB', nilai: '88/100', status: 'sudah dinilai', catatan: 'Catatan pengajar: Bagus sekali!', hari: 'besok', link: c.appUrl || 'https://situs-anda.github.io/lms', app: K.namaApp(), institusi: K.app().INSTANSI || K.namaApp() }; };
@@ -24,17 +24,108 @@ NT.muat = async function (kunci, aksi, data, force) {
 NT.tunggu = function (judul) { return P.head(judul) + '<div class="card">' + Ui.skel(5, 54) + '</div>'; };
 
 Pages.notifikasi = function (parts) {
-  var tab = parts[1] || 'alur';
+  var tab = parts[1] || 'pengumuman';
   V.nt.lastTab = tab;
   if (!NT.cfg && K.cache) { var cc = K.cache.get('nt_cfg'); if (cc && cc.d) NT.cfg = cc.d; }
-  var head = P.head('Notifikasi WhatsApp & Email CRM', 'Pengingat otomatis, pengumuman massal, dan pengelolaan kontak dalam satu tempat.');
-  if (!NT.cfg) { NT.muat('cfg', 'notif.config'); return NT.tunggu('Notifikasi WhatsApp & Email CRM'); }
+  var head = P.head('Notifikasi & Pengumuman', 'Kelola pengumuman pop-up wajib baca, pengingat otomatis, dan CRM dalam satu tempat.', tab === 'pengumuman' ? '<button type="button" class="btn" data-act="pgmForm">' + ico('plus', 16) + ' Buat Pengumuman</button>' : '');
+  var tabs = '<div class="mb"><div class="tabs">' + NT_TAB.map(function (t) { return '<a href="#/notifikasi/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + ico(t[2], 16) + t[1] + '</a>'; }).join('') + '</div></div>';
+  if (tab === 'pengumuman') {
+    clearInterval(NT.timer); NT.timer = null;
+    return head + tabs + Pages.ntPengumuman();
+  }
+  if (!NT.cfg) { NT.muat('cfg', 'notif.config'); return head + tabs + '<div class="card">' + Ui.skel(5, 54) + '</div>'; }
   NT.muat('cfg', 'notif.config');
-  var c = NT.cfg, tabs = '<div class="mb"><div class="tabs">' + NT_TAB.map(function (t) { return '<a href="#/notifikasi/' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + ico(t[2], 16) + t[1] + '</a>'; }).join('') + '</div></div>';
+  var c = NT.cfg;
   var status = '<div class="row wrap gap8 mb"><span class="badge ' + (c.waAktif ? 'b-ok' : 'b-gray') + '">WhatsApp: ' + (c.waAktif ? 'Aktif' : 'Mati') + '</span><span class="badge ' + (c.emailAktif ? 'b-ok' : 'b-gray') + '">Email: ' + (c.emailAktif ? 'Aktif' : 'Mati') + '</span><span class="badge ' + (c.trigger ? 'b-ok' : 'b-amb') + '">Pengirim otomatis: ' + (c.trigger ? 'Terpasang' : 'Belum') + '</span>' + (c.emailAktif ? '<span class="badge b-pri">Kuota email hari ini: ' + c.kuotaEmail + '</span>' : '') + '</div>';
   var body = tab === 'blast' ? Pages.ntBlast() : tab === 'log' ? Pages.ntLog() : tab === 'kontak' ? Pages.ntKontak() : tab === 'konfigurasi' ? Pages.ntKonfig() : Pages.ntAlur();
   if (tab !== 'blast') { clearInterval(NT.timer); NT.timer = null; }
   return head + tabs + status + body;
+};
+
+/* =================== PENGUMUMAN POP-UP WAJIB BACA (ADMIN & PENGAJAR) =================== */
+Pages.pengumuman = function () {
+  var adm = S.me.role === 'admin';
+  var head = P.head('Pengumuman Pop-up', adm ? 'Kirim pengumuman pop-up wajib konfirmasi ke seluruh guru, peserta, atau kelas tertentu.' : 'Kirim pengumuman pop-up wajib baca kepada seluruh peserta di kelas yang Anda ajar.', '<button type="button" class="btn" data-act="pgmForm">' + ico('plus', 16) + ' Buat Pengumuman</button>');
+  return head + Pages.ntPengumuman();
+};
+Pages.pgmTargetBadge = function (g) {
+  if (g.target === 'semua') return '<span class="badge b-pri">Seluruh Guru & Peserta</span>';
+  if (g.target === 'pengajar') return '<span class="badge b-amb">Seluruh Pengajar</span>';
+  if (g.target === 'peserta') return '<span class="badge b-ok">Seluruh Peserta</span>';
+  return '<span class="badge b-gray">Kelas: ' + esc(g.kelas_nama || g.kelas_id || '-') + '</span>';
+};
+Pages.ntPengumuman = function () {
+  var list = (S.boot && S.boot.pengumumanKelola) || [];
+  var adm = S.me.role === 'admin';
+  var info = '<div class="callout info mb">' + ico('info', 18) + '<div class="sm">' + (adm
+    ? 'Pengumuman aktif tampil otomatis sebagai <b>pop-up wajib konfirmasi</b>. Penerima tidak dapat membuka fitur lain sebelum menandai telah membaca dan memahami. Pengumuman ke seluruh pengajar & peserta hanya dapat dibuat oleh Admin.'
+    : 'Pengumuman aktif tampil otomatis sebagai <b>pop-up wajib konfirmasi</b> kepada semua peserta di kelas yang Anda pilih. Peserta tidak bisa mengakses fitur lain sebelum mengkonfirmasi sudah membaca dan memahami.') + '</div></div>';
+  if (!list.length) {
+    return info + '<section class="card">' + Ui.empty('bell', 'Belum ada pengumuman pop-up.', '<div class="mt8"><button type="button" class="btn sm" data-act="pgmForm">' + ico('plus', 14) + ' Buat Pengumuman Pertama</button></div>') + '</section>';
+  }
+  return info + '<section class="card flush"><div class="tw"><table class="tbl"><thead><tr><th>Pengumuman</th><th>Sasaran</th><th class="hide-m">Dibaca / Konfirmasi</th><th class="hide-m">Dibuat</th><th>Aktif</th><th></th></tr></thead><tbody>' + list.map(function (g) {
+    var pct = g.target_jml ? Math.min(100, Math.round((g.dibaca_jml || 0) / g.target_jml * 100)) : 0;
+    return '<tr>' +
+      '<td><div class="b">' + esc(g.judul) + '</div><div class="sm mute trunc" style="max-width:300px">' + esc(g.isi) + '</div></td>' +
+      '<td>' + Pages.pgmTargetBadge(g) + '</td>' +
+      '<td class="hide-m" style="min-width:160px"><div class="sm b" style="margin-bottom:4px">' + (g.dibaca_jml || 0) + ' / ' + (g.target_jml || 0) + ' konfirmasi</div>' + Ui.progress(pct, pct === 100 && g.target_jml > 0) + '</td>' +
+      '<td class="hide-m sm mute"><div>' + esc(g.pembuat_nama || '-') + '</div><div>' + esc(Wkt.rel(g.dibuat)) + '</div></td>' +
+      '<td>' + NT.sw(g.aktif === 'YA', 'pgmToggle', 'data-id="' + esc(g.id) + '"', 'Aktifkan pengumuman ' + g.judul) + '</td>' +
+      '<td class="tr" style="white-space:nowrap"><button type="button" class="iconbtn" data-act="pgmDetail" data-id="' + esc(g.id) + '" title="Lihat isi" aria-label="Lihat pengumuman ' + esc(g.judul) + '">' + ico('eye', 18) + '</button><button type="button" class="iconbtn" data-act="pgmHapus" data-id="' + esc(g.id) + '" title="Hapus" aria-label="Hapus pengumuman ' + esc(g.judul) + '">' + ico('trash', 18) + '</button></td>' +
+    '</tr>';
+  }).join('') + '</tbody></table></div></section>';
+};
+Acts.pgmForm = function (el) {
+  var adm = S.me.role === 'admin', kls = (S.boot && S.boot.kelas) || [], presetKelas = (el && el.dataset && el.dataset.kelas) || '';
+  var defTarget = (!adm || presetKelas) ? 'kelas' : 'semua';
+  var targetFld = adm
+    ? '<div class="fld"><label for="pg-target">Sasaran Pengumuman *</label><select class="sel" id="pg-target" data-ch="pgmTargetCh">' + Ui.opt([['semua', 'Seluruh Pengajar & Peserta'], ['pengajar', 'Seluruh Pengajar'], ['peserta', 'Seluruh Peserta'], ['kelas', 'Peserta di Kelas Tertentu']], 0, 1, defTarget) + '</select></div>'
+    : '<div class="callout info">' + ico('school', 18) + '<div class="sm">Pengumuman akan dikirim sebagai pop-up wajib baca kepada seluruh peserta di kelas yang Anda pilih.</div></div>';
+  var kelasFld = '<div class="fld" id="pg-kelas-w"' + (defTarget === 'kelas' ? '' : ' hidden') + '><label for="pg-kelas">Pilih Kelas *</label>' +
+    (kls.length ? '<select class="sel" id="pg-kelas">' + Ui.opt(kls, 'id', 'nama', presetKelas, 'Pilih kelas') + '</select>' : '<span class="ferr">Belum ada kelas yang tersedia.</span>') + '</div>';
+  var body = targetFld + kelasFld +
+    '<div class="fld"><label for="pg-judul">Judul Pengumuman *</label><input class="inp" id="pg-judul" maxlength="140" placeholder="Contoh: Jadwal Ujian Tengah Semester"></div>' +
+    '<div class="fld"><label for="pg-isi">Isi Pengumuman *</label><textarea class="txt" id="pg-isi" maxlength="3000" style="min-height:140px" placeholder="Tulis pengumuman secara jelas agar mudah dipahami penerima..."></textarea></div>';
+  Ui.modal({ title: 'Buat Pengumuman Pop-up', body: body, foot: '<button type="button" class="btn sec" data-act="modalX">Batal</button><button type="button" class="btn" data-act="pgmSimpan">' + ico('send', 16) + ' Terbitkan Pengumuman</button>' });
+};
+Acts.pgmTargetCh = function (el) {
+  var w = document.getElementById('pg-kelas-w');
+  if (w) w.hidden = el.value !== 'kelas';
+};
+Acts.pgmSimpan = async function (el) {
+  var adm = S.me.role === 'admin', target = adm ? F('pg-target') : 'kelas', kelas_id = target === 'kelas' ? F('pg-kelas') : '';
+  var judul = F('pg-judul').trim(), isi = F('pg-isi').trim();
+  if (target === 'kelas' && !kelas_id) return Ui.toast('Pilih kelas tujuan pengumuman.', 'err');
+  if (!judul) return Ui.toast('Judul pengumuman wajib diisi.', 'err');
+  if (!isi) return Ui.toast('Isi pengumuman wajib diisi.', 'err');
+  var r = await K.aksi('pengumuman.simpan', { target: target, kelas_id: kelas_id, judul: judul, isi: isi }, { btn: el, toast: true });
+  if (!r) return;
+  Ui.closeModal();
+  await Sync.check(true);
+};
+Acts.pgmToggle = function (el) {
+  var list = (S.boot && S.boot.pengumumanKelola) || [], g = list.find(function (x) { return x.id === el.dataset.id; });
+  if (!g) return;
+  var lama = g.aktif, baru = lama === 'YA' ? 'TIDAK' : 'YA';
+  K.aksi('pengumuman.status', { id: g.id, aktif: baru === 'YA' }, { opt: function () { g.aktif = baru; }, undo: function () { g.aktif = lama; } });
+};
+Acts.pgmDetail = function (el) {
+  var list = (S.boot && S.boot.pengumumanKelola) || [], g = list.find(function (x) { return x.id === el.dataset.id; });
+  if (!g) return;
+  Ui.modal({
+    title: g.judul,
+    body: '<div class="row gap8 wrap">' + Pages.pgmTargetBadge(g) + '<span class="badge ' + (g.aktif === 'YA' ? 'b-ok' : 'b-gray') + '">' + (g.aktif === 'YA' ? 'Aktif' : 'Nonaktif') + '</span></div>' +
+      '<div class="pgm-isi pre">' + esc(g.isi) + '</div>' +
+      '<div class="sm mute">Dibuat oleh <b>' + esc(g.pembuat_nama || '-') + '</b> · ' + esc(Wkt.fmt(g.dibuat)) + ' · Sudah dikonfirmasi <b>' + (g.dibaca_jml || 0) + '/' + (g.target_jml || 0) + '</b> penerima.</div>',
+    foot: '<button type="button" class="btn" data-act="modalX">Tutup</button>'
+  });
+};
+Acts.pgmHapus = async function (el) {
+  var list = (S.boot && S.boot.pengumumanKelola) || [], g = list.find(function (x) { return x.id === el.dataset.id; });
+  if (!g) return;
+  if (!await Ui.konfirmasi('Hapus pengumuman “' + g.judul + '”? Pengumuman tidak akan muncul lagi ke penerima.', 'Hapus', true)) return;
+  var lama = list.slice();
+  K.aksi('pengumuman.hapus', { id: g.id }, { opt: function () { S.boot.pengumumanKelola = S.boot.pengumumanKelola.filter(function (x) { return x.id !== g.id; }); }, undo: function () { S.boot.pengumumanKelola = lama; } });
 };
 
 /* =================== ALUR & TEMPLATE =================== */

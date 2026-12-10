@@ -3,7 +3,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var MENU = {
     admin: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['pengguna', '#/pengguna', 'Pengguna', 'users'], ['notifikasi', '#/notifikasi', 'Notifikasi', 'bell'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['pengaturan', '#/pengaturan', 'Pengaturan', 'settings'], ['profil', '#/profil', 'Profil', 'user']],
-    pengajar: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['profil', '#/profil', 'Profil', 'user']],
+    pengajar: [['dashboard', '#/', 'Dashboard', 'dashboard'], ['kelas', '#/kelas', 'Kelas', 'school'], ['jalur', '#/jalur', 'Jalur Belajar', 'route'], ['pertemuan', '#/pertemuan', 'Pertemuan & Materi', 'video'], ['penilaian', '#/penilaian', 'Tugas & Penilaian', 'clipboard'], ['pengumuman', '#/pengumuman', 'Pengumuman', 'bell'], ['laporan', '#/laporan', 'Laporan', 'chart'], ['profil', '#/profil', 'Profil', 'user']],
     peserta: [['dashboard', '#/', 'Beranda', 'dashboard'], ['kelas', '#/kelas', 'Kelas Saya', 'school'], ['tugas', '#/tugas', 'Tugas & Nilai', 'clipboard'], ['profil', '#/profil', 'Profil', 'user']],
     ortu: [['dashboard', '#/', 'Beranda', 'dashboard'], ['kelas', '#/kelas', 'Kelas Anak', 'school'], ['tugas', '#/tugas', 'Tugas & Nilai', 'clipboard'], ['profil', '#/profil', 'Profil', 'user']]
   };
@@ -82,7 +82,34 @@
       App.shell(); Ui.render(); Sync.start();
       Sync.prefetch();
     },
-    logout: function () { K.clear(); Sync.stop(); V = {}; if (window.NT) { NT.reset(); } location.hash = '#/'; App.showLogin(); },
+    logout: function () { Ui.closeModal(true); K.clear(); Sync.stop(); V = {}; if (window.NT) { NT.reset(); } location.hash = '#/'; App.showLogin(); },
+    /** Tampilkan pop-up pengumuman wajib baca & konfirmasi (memblokir fitur lain hingga dikonfirmasi). */
+    cekPengumumanWajib: function () {
+      var list = (S.boot && S.boot.pengumumanWajib) || [];
+      if (!list.length) return;
+      var g = list[0], ov = $('overlay');
+      if (ov && ov.classList.contains('on') && ov.dataset.tag === 'pgm:' + g.id) return;
+      var scopeLbl = g.target === 'kelas'
+        ? 'Pengumuman Kelas: ' + (g.kelas_nama || 'Kelas Anda')
+        : (g.target === 'pengajar' ? 'Pengumuman Resmi Admin untuk Pengajar' : (g.target === 'peserta' ? 'Pengumuman Resmi Admin untuk Peserta' : 'Pengumuman Resmi Admin'));
+      var body =
+        '<div class="pgm-meta">' +
+          '<span class="badge b-pri">' + ico('bell', 12) + ' ' + esc(scopeLbl) + '</span>' +
+          (list.length > 1 ? '<span class="badge b-amb">1 dari ' + list.length + ' pengumuman</span>' : '') +
+        '</div>' +
+        '<h3 class="pgm-judul">' + esc(g.judul) + '</h3>' +
+        '<div class="pgm-isi pre">' + esc(g.isi) + '</div>' +
+        '<div class="sm mute">Dari: <b>' + esc(g.pembuat_nama || 'Admin') + '</b> (' + esc(Ui.ROLE_L[g.pembuat_role] || g.pembuat_role) + ')' + (g.dibuat ? ' · ' + esc(Wkt.fmt(g.dibuat)) : '') + '</div>' +
+        '<label class="pgm-ack"><input type="checkbox" id="pgm-chk" data-ch="pgmChk"><span>Saya telah membaca dan memahami isi pengumuman ini.</span></label>';
+      Ui.modal({
+        title: 'Pengumuman Penting',
+        locked: true,
+        tag: 'pgm:' + g.id,
+        noFocus: true,
+        body: body,
+        foot: '<button type="button" class="btn blk" id="pgm-ok" data-act="pgmKonfirm" data-id="' + esc(g.id) + '" disabled>' + ico('check', 16) + ' Konfirmasi & Lanjutkan</button>'
+      });
+    },
 
     /* ---------- SHELL ---------- */
     shell: function () {
@@ -217,6 +244,7 @@
     requestAnimationFrame(function () { App.syncNavIndicator(false); });
     if (!same) triggerPageMotion(view, name, p.length);
     window.scrollTo(0, same ? y : 0);
+    App.cekPengumumanWajib();
   };
   Ui.pilihHalaman = function (name, p) {
     switch (name) {
@@ -226,6 +254,7 @@
       case 'pertemuan': return p[1] ? Pages.pertemuanDetail(p) : Pages.pertemuanList();
       case 'penilaian': return Pages.penilaian(p);
       case 'pengguna': return Pages.pengguna();
+      case 'pengumuman': return Pages.pengumuman();
       case 'notifikasi': return Pages.notifikasi(p);
       case 'laporan': return Pages.laporan();
       case 'pengaturan': return Pages.pengaturan();
@@ -243,6 +272,18 @@
   /* ---------- AKSI GLOBAL ---------- */
   Acts.modalX = function () { Ui.closeModal(); };
   Acts.logout = function () { App.logout(); };
+  Acts.pgmChk = function (el) { var b = $('pgm-ok'); if (b) b.disabled = !el.checked; };
+  Acts.pgmKonfirm = async function (el) {
+    var id = el.dataset.id;
+    Ui.sibuk(el, true, 'Menyimpan konfirmasi...');
+    var r = await Api.call('pengumuman.baca', { id: id }, { write: true });
+    if (!r.success) { Ui.sibuk(el, false); return Ui.toast(r.message || 'Gagal menyimpan konfirmasi.', 'err'); }
+    if (S.boot && S.boot.pengumumanWajib) S.boot.pengumumanWajib = S.boot.pengumumanWajib.filter(function (x) { return x.id !== id; });
+    K.save();
+    Ui.closeModal(true);
+    if (S.boot && S.boot.pengumumanWajib && S.boot.pengumumanWajib.length) setTimeout(function () { App.cekPengumumanWajib(); }, 190);
+    else Ui.toast('Terima kasih, pengumuman telah dikonfirmasi.', 'ok');
+  };
   Acts.togTheme = function () { App.setTheme(App.theme() === 'dark' ? 'light' : 'dark'); };
   Acts.bukaSide = function (el, e) { if (e) e.preventDefault(); $('side').classList.add('open'); $('scrim').classList.add('on'); };
   Acts.miniSide = function (el) {

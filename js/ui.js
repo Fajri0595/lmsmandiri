@@ -121,20 +121,23 @@
     if (modalCloseT) { clearTimeout(modalCloseT); modalCloseT = null; }
     if (!ov.classList.contains('on')) Ui._ret = document.activeElement;   // kembalikan fokus ke pemicu saat ditutup
     ov.className = 'on' + (o.drawer ? ' drw' : '');
-    ov.innerHTML = '<div class="modal ' + (o.drawer ? 'drawer ' : '') + (o.size || '') + '" role="dialog" aria-modal="true" aria-labelledby="modal-judul"><div class="mh"><h2 id="modal-judul">' + esc(o.title) + '</h2><button class="iconbtn" data-act="modalX" aria-label="Tutup">' + ico('x') + '</button></div><div class="mb2">' + o.body + '</div>' + (o.foot ? '<div class="mf">' + o.foot + '</div>' : '') + '</div>';
+    if (o.locked) ov.dataset.locked = '1'; else delete ov.dataset.locked;
+    if (o.tag) ov.dataset.tag = o.tag; else delete ov.dataset.tag;
+    ov.innerHTML = '<div class="modal ' + (o.drawer ? 'drawer ' : '') + (o.locked ? 'modal-locked ' : '') + (o.size || '') + '" role="dialog" aria-modal="true" aria-labelledby="modal-judul"><div class="mh"><h2 id="modal-judul">' + esc(o.title) + '</h2>' + (o.locked ? '' : '<button class="iconbtn" data-act="modalX" aria-label="Tutup">' + ico('x') + '</button>') + '</div><div class="mb2">' + o.body + '</div>' + (o.foot ? '<div class="mf">' + o.foot + '</div>' : '') + '</div>';
     modalStack++; Ui._onClose = o.onClose || null; if (Ui.a11y) Ui.a11y(ov);
     var f = ov.querySelector('input:not([type=hidden]),select,textarea'); if (f && !o.noFocus) setTimeout(function () { try { f.focus(); } catch (e) { } }, 30);
     return ov;
   }
   function finishCloseModal(ov) {
-    ov.className = ''; ov.innerHTML = '';
+    ov.className = ''; delete ov.dataset.locked; delete ov.dataset.tag; ov.innerHTML = '';
     var cb = Ui._onClose; Ui._onClose = null; if (cb) cb();
     var r = Ui._ret; Ui._ret = null; if (r && document.contains(r) && r.focus) { try { r.focus(); } catch (e) { } }
     if (Ui.flush) Ui.flush();
   }
-  function closeModal() {
+  function closeModal(force) {
     var ov = document.getElementById('overlay');
     if (!ov.classList.contains('on')) return;
+    if (ov.dataset.locked === '1' && !force) return;
     if (modalCloseT) { clearTimeout(modalCloseT); modalCloseT = null; }
     if (reducedMotion()) { finishCloseModal(ov); return; }
     ov.classList.add('closing');
