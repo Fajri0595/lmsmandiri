@@ -5,7 +5,7 @@ var MOBILE_MAX = 900;
 Pages.nilaiPending = function (r) { return r.status === 'terkumpul' || r.status === 'terlambat'; };
 Pages.penilaian = function (parts) {
   var head = P.head('Tugas & Penilaian', 'Periksa pengumpulan peserta, beri nilai, dan umpan balik.');
-  if (!S.nilai) { Sync.muatBerat('nilai'); return head + '<div class="g g12">' + '<div class="card">' + Ui.skel(5, 60) + '</div><div class="card">' + Ui.skel(4, 50) + '</div></div>'; }
+  if (!S.nilai) { Sync.muatBerat('nilai'); return head + '<div class="nilai-grid">' + '<div class="card">' + Ui.skel(5, 56) + '</div><div class="card">' + Ui.skel(4, 52) + '</div></div>'; }
   if (S.nilaiVer !== S.boot.versi && V.nlReq !== S.boot.versi) { V.nlReq = S.boot.versi; Sync.muatBerat('nilai'); }
   V.nl = V.nl || { st: 'perlu', kelas: '', q: '', sel: null, penuh: {}, ver: null };
   if (V.nl.ver !== S.nilaiVer) { V.nl.ver = S.nilaiVer; V.nl.penuh = {}; }
@@ -15,9 +15,13 @@ Pages.penilaian = function (parts) {
   var tabs = [['perlu', 'Perlu dinilai'], ['dinilai', 'Sudah dinilai'], ['revisi', 'Revisi'], ['semua', 'Semua']];
   var list = Pages.nilaiFiltered();
   if (!V.nl.sel || !list.some(function (r) { return r.id === V.nl.sel; })) V.nl.sel = list[0] ? list[0].id : null;
-  var terpotong = S.nilai.length >= 1500 && !V.nl.kelas ? '<div class="callout info" style="margin:8px">' + ico('info', 18) + '<div class="sm">Menampilkan 1.500 pengumpulan terbaru. Pilih kelas untuk memuat seluruh data kelas itu.</div></div>' : '';
-  var kiri = '<section class="card flush"><div class="toolbar"><div class="tabs" style="max-width:100%" role="tablist">' + tabs.map(function (t) { return '<button role="tab" aria-selected="' + (V.nl.st === t[0]) + '" class="' + (V.nl.st === t[0] ? 'on' : '') + '" data-act="nilTab" data-t="' + t[0] + '">' + t[1] + '<span class="cnt">' + cnt[t[0]] + '</span></button>'; }).join('') + '</div></div><div class="toolbar"><div class="iw grow" style="min-width:140px"><span>' + ico('search', 16) + '</span><input class="inp sm" style="width:100%;padding-left:38px" placeholder="Cari peserta/tugas" aria-label="Cari peserta atau tugas" value="' + esc(V.nl.q) + '" data-in="nilQ"></div><select class="sel sm" aria-label="Filter kelas" data-ch="nilKelas">' + Ui.opt(b.kelas, 'id', 'nama', V.nl.kelas, 'Semua kelas') + '</select></div>' + terpotong + '<div id="nil-list" style="max-height:68vh;overflow:auto;padding:8px">' + Pages.nilaiList(list) + '</div></section>';
-  return head + '<div class="g g57" style="align-items:start">' + kiri + '<div id="nilai-detail">' + (innerWidth < MOBILE_MAX ? '' : Pages.nilaiDetail()) + '</div></div>';
+  var terpotong = S.nilai.length >= 1500 && !V.nl.kelas ? '<div class="callout info mb">' + ico('info', 18) + '<div class="sm">Menampilkan 1.500 pengumpulan terbaru. Pilih kelas untuk memuat seluruh data kelas itu.</div></div>' : '';
+  var bar = '<div class="nilai-bar mb">' +
+    '<div class="tabs" role="tablist" aria-label="Status penilaian">' + tabs.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (V.nl.st === t[0]) + '" class="' + (V.nl.st === t[0] ? 'on' : '') + '" data-act="nilTab" data-t="' + t[0] + '">' + t[1] + '<span class="cnt">' + cnt[t[0]] + '</span></button>'; }).join('') + '</div>' +
+    '<div class="nilai-filters"><div class="iw grow"><span aria-hidden="true">' + ico('search', 16) + '</span><input class="inp sm" style="width:100%;padding-left:38px" placeholder="Cari peserta atau tugas" aria-label="Cari peserta atau tugas" value="' + esc(V.nl.q) + '" data-in="nilQ"></div><select class="sel sm" aria-label="Filter kelas" data-ch="nilKelas">' + Ui.opt(b.kelas, 'id', 'nama', V.nl.kelas, 'Semua kelas') + '</select></div>' +
+  '</div>';
+  var kiri = '<section class="card flush nilai-list-card"><div class="nilai-head"><span class="b sm">Daftar Pengumpulan</span><span class="pill" id="nil-cnt">' + list.length + ' item</span></div><div id="nil-list" class="nilai-list">' + Pages.nilaiList(list) + '</div></section>';
+  return head + bar + terpotong + '<div class="nilai-grid">' + kiri + '<div id="nilai-detail" class="nilai-detail-wrap">' + (innerWidth < MOBILE_MAX ? '' : Pages.nilaiDetail()) + '</div></div>';
 };
 Pages.nilaiFiltered = function () {
   var f = V.nl, q = f.q.toLowerCase();
@@ -41,7 +45,7 @@ Pages.nilaiDirty = function () {
   return n.value !== (r.status === 'dinilai' ? String(Math.round(r.nilai)) : '') || fb.value !== (r.umpan_balik || '');
 };
 Acts.nilTab = async function (el) { if (Pages.nilaiDirty() && !await Ui.konfirmasi('Penilaian yang sedang Anda ketik belum disimpan. Pindah tab dan buang perubahan?', 'Pindah', true, 'Perubahan belum disimpan')) return; V.nl.st = el.dataset.t; Ui.render(); };
-Acts.nilQ = Ui.debounce(function (el) { V.nl.q = el.value; var l = Pages.nilaiFiltered(); document.getElementById('nil-list').innerHTML = Pages.nilaiList(l); }, 120);
+Acts.nilQ = Ui.debounce(function (el) { V.nl.q = el.value; var l = Pages.nilaiFiltered(); document.getElementById('nil-list').innerHTML = Pages.nilaiList(l); var c = document.getElementById('nil-cnt'); if (c) c.textContent = l.length + ' item'; }, 120);
 Acts.nilKelas = async function (el) {
   if (Pages.nilaiDirty() && !await Ui.konfirmasi('Penilaian yang sedang Anda ketik belum disimpan. Ganti kelas dan buang perubahan?', 'Ganti kelas', true, 'Perubahan belum disimpan')) { el.value = V.nl.kelas; return; }
   V.nl.kelas = el.value; Ui.render();
@@ -60,8 +64,8 @@ Acts.nilSel = async function (el) {
 Pages.nilaiModal = function () { Ui.modal({ title: 'Periksa Tugas', drawer: true, body: Pages.nilaiDetail(true), noFocus: true }); };
 Pages.nilaiDetail = function (dalamModal) {
   var r = (S.nilai || []).find(function (x) { return x.id === V.nl.sel; });
-  var bungkus = function (isi) { return dalamModal ? '<div>' + isi + '</div>' : '<section class="card" style="position:sticky;top:80px">' + isi + '</section>'; };
-  if (!r) return bungkus(Ui.empty('clipboard', 'Pilih pengumpulan di sebelah kiri untuk memeriksa.'));
+  var bungkus = function (isi, kosong) { return dalamModal ? '<div>' + isi + '</div>' : '<section class="card nilai-detail-card' + (kosong ? ' empty-box' : '') + '">' + isi + '</section>'; };
+  if (!r) return bungkus(Ui.empty('clipboard', 'Pilih pengumpulan di sebelah kiri untuk memeriksa dan memberi nilai.'), true);
   var riwayat = S.nilai.filter(function (x) { return x.tugas_id === r.tugas_id && x.peserta_id === r.peserta_id; }).sort(function (a, c) { return a.versi - c.versi; });
   var berkas = r.ada_file ? '<div class="filechip"><span class="fico">' + ico('file', 20) + '</span><div class="grow"><div class="b trunc">' + esc(r.nama_file) + '</div><div class="sm mute">' + Ui.ukuran(r.ukuran) + ' · versi ' + r.versi + '</div></div><button class="btn soft sm" data-act="ambilFile" data-tipe="kumpul" data-id="' + esc(r.id) + '">' + ico('download', 14) + ' Unduh</button></div>' : (r.tautan ? '<div class="filechip"><span class="fico">' + ico('link', 20) + '</span><div class="grow"><div class="b trunc">' + esc(r.tautan) + '</div><div class="sm mute">Tautan dari peserta</div></div><a class="btn soft sm" href="' + esc(r.tautan) + '" target="_blank" rel="noopener noreferrer">' + ico('link', 14) + ' Buka</a></div>' : '');
   // riwayat versi: setiap versi bisa dibuka/diunduh untuk membandingkan revisi
