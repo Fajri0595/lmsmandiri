@@ -32,33 +32,35 @@
     showLogin: function (pesan) {
       Sync.stop(); $('app').hidden = true; $('boot').hidden = true; var L = $('login'); L.hidden = false; document.body.classList.remove('sd');
       var nama = ''; try { nama = localStorage.getItem('lms_appname') || ''; } catch (e) { } nama = nama || CFG.NAMA_APP; document.title = nama;
-      L.innerHTML = '<div class="login-wrap"><div class="login-shell">' +
-        '<aside class="login-aside">' +
-          '<div class="login-brand"><span class="logo login-logo">' + ico('school', 24) + '</span><div><b class="login-appname">' + esc(nama) + '</b><small>Portal Pembelajaran Terpadu</small></div></div>' +
-          '<div class="login-pitch"><span class="login-eyebrow">Sistem Manajemen Pembelajaran</span><h2>Kelola proses belajar secara terstruktur, terukur, dan profesional.</h2><p>Satu portal akademik untuk pengajar, peserta didik, orang tua, dan pengelola lembaga.</p></div>' +
-          '<ul class="login-feats">' +
-            '<li><span class="lf-ic">' + ico('route', 18) + '</span><div><b>Kurikulum & Prasyarat Terarah</b><span>Alur pertemuan sistematis dengan materi dan tugas terjadwal.</span></div></li>' +
-            '<li><span class="lf-ic">' + ico('clipboard', 18) + '</span><div><b>Penilaian & Umpan Balik Cepat</b><span>Pantau pengumpulan tugas, revisi, serta progres capaian belajar.</span></div></li>' +
-            '<li><span class="lf-ic">' + ico('bell', 18) + '</span><div><b>Notifikasi & Laporan Akademik</b><span>Pengingat otomatis dan ringkasan performa dalam satu dasbor.</span></div></li>' +
-          '</ul>' +
-          '<div class="login-foot"><span>' + ico('shield', 14) + ' Akses terenkripsi & berbasis peran</span><span>v1.2</span></div>' +
-        '</aside>' +
-        '<div class="login-main">' + App.themeBtnHtml('login-theme') + '<form class="login-card" id="lf" autocomplete="on" novalidate>' +
-          '<div class="login-mhead"><span class="logo">' + ico('school', 20) + '</span><div><b class="login-appname-m">' + esc(nama) + '</b><div class="sm mute">Portal Pembelajaran</div></div></div>' +
-          '<div class="login-head"><h1 id="lf-title">Masuk ke Portal</h1><p class="mute" id="lf-sub">Gunakan email terdaftar dan PIN 6 digit Anda untuk melanjutkan.</p></div>' +
-          '<div class="login-switch" role="tablist" aria-label="Mode masuk">' +
-            '<button type="button" class="ls-btn on" id="lf-tab-std" data-act="loginMode" data-mode="std" role="tab" aria-selected="true">Akun Pengguna</button>' +
-            '<button type="button" class="ls-btn" id="lf-tab-dar" data-act="loginMode" data-mode="dar" role="tab" aria-selected="false">Akses Darurat</button>' +
-          '</div>' +
-          '<div id="lf-std"><div class="fld"><label for="lf-email">Alamat Email</label><div class="iw"><span>' + ico('mail', 18) + '</span><input class="inp" id="lf-email" type="email" autocomplete="username" inputmode="email" placeholder="nama@lembaga.id"></div></div><div class="fld mt16"><label for="lf-kode">PIN (6 digit)</label>' + Ui.pin('lf-kode', 'Masukkan 6 digit PIN', 'current-password', 16) + '</div></div>' +
-          '<div id="lf-dar" hidden><div class="callout mb">' + ico('alert', 18) + '<div>Akses darurat hanya untuk pemulihan apabila akun admin utama tidak dapat masuk.</div></div><div class="fld"><label for="lf-du">Nama Pengguna Darurat</label><input class="inp" id="lf-du" autocomplete="off" placeholder="darurat"></div><div class="fld mt16"><label for="lf-dp">Kata Sandi Darurat</label>' + Ui.pw('lf-dp', 'Masukkan kata sandi darurat', 'off') + '</div></div>' +
-          '<div class="ferr mt8" id="lf-err" role="alert">' + esc(pesan || '') + '</div>' +
-          '<button class="btn blk lg mt16" id="lf-go" type="submit">Masuk ke Portal ' + ico('arrowR', 16) + '</button>' +
-          '<div class="login-help"><button type="button" class="btn gh sm" data-act="loginBantuan">' + ico('help', 16) + ' Butuh bantuan masuk?</button><button type="button" class="btn gh sm mute" data-act="loginDarurat" id="lf-dar-link">Pemulihan darurat</button></div>' +
-        '</form></div>' +
-      '</div></div>';
+      L.innerHTML = '<div class="login-wrap">' +
+        '<img class="login-bg" src="assets/login-bg.jpg" alt="" width="1600" height="900" fetchpriority="high">' +
+        '<div class="login-scrim" aria-hidden="true"></div>' +
+        '<div class="login-stage">' +
+          '<section class="login-hero" aria-label="Pengantar portal">' +
+            '<div class="login-brand"><span class="login-mark">' + ico('school', 20) + '</span><b class="login-appname">' + esc(nama) + '</b></div>' +
+            '<div class="login-copy"><h1>Belajar terarah,<br>bertumbuh setiap hari.</h1><p>Masuk dan lanjutkan perjalanan belajar Anda.</p></div>' +
+          '</section>' +
+          '<form class="login-card" id="lf" autocomplete="on" novalidate>' +
+            App.themeBtnHtml('login-theme') +
+            '<h2 class="login-title" id="lf-title">Masuk ke Akun Anda</h2>' +
+            '<div id="lf-std">' +
+              '<div class="fld"><label for="lf-email">Alamat Email</label><div class="iw"><span>' + ico('mail', 18) + '</span><input class="inp" id="lf-email" type="email" autocomplete="username" inputmode="email" placeholder="Masukkan email Anda"></div></div>' +
+              '<div class="fld mt16"><label for="lf-kode">PIN (6 digit)</label>' + Ui.pin('lf-kode', 'Masukkan 6 digit PIN', 'current-password', 16) + '</div>' +
+              '<div class="login-aux"><button type="button" class="login-link" data-act="loginBantuan">Butuh bantuan masuk?</button></div>' +
+            '</div>' +
+            '<div id="lf-dar" hidden>' +
+              '<div class="callout mb">' + ico('alert', 18) + '<div>Akses darurat hanya untuk pemulihan apabila akun admin utama tidak dapat masuk.</div></div>' +
+              '<div class="fld"><label for="lf-du">Nama Pengguna Darurat</label><input class="inp" id="lf-du" autocomplete="off" placeholder="darurat"></div>' +
+              '<div class="fld mt16"><label for="lf-dp">Kata Sandi Darurat</label>' + Ui.pw('lf-dp', 'Masukkan kata sandi darurat', 'off') + '</div>' +
+            '</div>' +
+            '<div class="ferr mt8" id="lf-err" role="alert">' + esc(pesan || '') + '</div>' +
+            '<button class="btn blk lg login-submit mt16" id="lf-go" type="submit">Masuk</button>' +
+            '<div class="login-or" aria-hidden="true"><span>atau</span></div>' +
+            '<button type="button" class="btn sec blk login-alt" data-act="loginDarurat" id="lf-dar-link">' + ico('shield', 16) + ' Akses Darurat Admin</button>' +
+          '</form>' +
+        '</div></div>';
       $('lf').onsubmit = function (e) { e.preventDefault(); App.login(); };
-      Api.call('app.info', {}).then(function (r) { if (r.success && r.data && r.data.nama) { try { localStorage.setItem('lms_appname', r.data.nama); } catch (e) { } if (!$('app') || $('app').hidden) { document.title = r.data.nama; document.querySelectorAll('.login-appname,.login-appname-m').forEach(function (b) { b.textContent = r.data.nama; }); } } });
+      Api.call('app.info', {}).then(function (r) { if (r.success && r.data && r.data.nama) { try { localStorage.setItem('lms_appname', r.data.nama); } catch (e) { } if (!$('app') || $('app').hidden) { document.title = r.data.nama; document.querySelectorAll('.login-appname').forEach(function (b) { b.textContent = r.data.nama; }); } } });
       setTimeout(function () { var f = $('lf-email'); if (f) f.focus(); }, 50);
     },
     login: async function () {
@@ -248,17 +250,13 @@
   };
   Acts.loginBantuan = function () { Ui.modal({ title: 'Butuh bantuan masuk?', body: '<p>Gunakan <b>email</b> yang didaftarkan admin dan <b>PIN 6 digit</b> yang diberikan kepada Anda.</p><ul style="padding-left:18px;color:var(--ink2)"><li>Lupa PIN? Minta admin membuatkan PIN baru.</li><li>Anda dapat mengganti PIN sendiri di menu Profil setelah masuk.</li><li>Orang tua: gunakan akun yang dibuat admin untuk Anda.</li></ul>', foot: '<button class="btn" data-act="modalX">Mengerti</button>' }); };
   function setLoginMode(isDar) {
-    var d = $('lf-dar'), s = $('lf-std'), tStd = $('lf-tab-std'), tDar = $('lf-tab-dar'), ttl = $('lf-title'), sub = $('lf-sub'), lnk = $('lf-dar-link');
+    var d = $('lf-dar'), s = $('lf-std'), ttl = $('lf-title'), lnk = $('lf-dar-link');
     if (!d || !s) return;
     d.hidden = !isDar; s.hidden = isDar; $('lf-err').textContent = '';
-    if (tStd) { tStd.classList.toggle('on', !isDar); tStd.setAttribute('aria-selected', !isDar ? 'true' : 'false'); }
-    if (tDar) { tDar.classList.toggle('on', isDar); tDar.setAttribute('aria-selected', isDar ? 'true' : 'false'); }
-    if (ttl) ttl.textContent = isDar ? 'Akses Darurat Admin' : 'Masuk ke Portal';
-    if (sub) sub.textContent = isDar ? 'Gunakan kredensial pemulihan dari setup server.' : 'Gunakan email terdaftar dan PIN 6 digit Anda untuk melanjutkan.';
-    if (lnk) lnk.textContent = isDar ? 'Kembali ke login akun' : 'Pemulihan darurat';
+    if (ttl) ttl.textContent = isDar ? 'Akses Darurat Admin' : 'Masuk ke Akun Anda';
+    if (lnk) lnk.innerHTML = isDar ? ico('arrowL', 16) + ' Kembali ke Login Akun' : ico('shield', 16) + ' Akses Darurat Admin';
     setTimeout(function () { var f = $(isDar ? 'lf-du' : 'lf-email'); if (f) f.focus(); }, 40);
   }
-  Acts.loginMode = function (el) { setLoginMode(el.dataset.mode === 'dar'); };
   Acts.loginDarurat = function () { setLoginMode($('lf-dar').hidden); };
   Acts.bell = function () { var l = App.notif(); Ui.modal({ title: 'Pemberitahuan', body: l.length ? l.map(function (x) { return '<a class="lrow click" href="' + esc(x.h) + '" data-act="modalX"><span class="ibox">' + ico(x.ico) + '</span><div class="grow"><div class="t">' + esc(x.t) + '</div><div class="s">' + esc(x.s) + '</div></div></a>'; }).join('') : Ui.empty('circleCheck', 'Tidak ada pemberitahuan baru.'), foot: '<button class="btn" data-act="modalX">Tutup</button>' }); };
   Acts.bantuan = function () {

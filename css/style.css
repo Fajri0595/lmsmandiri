@@ -66,7 +66,6 @@ h3{font-size:15.5px;line-height:23px;font-weight:600;letter-spacing:-.01em}
 @keyframes sk{to{background-position:-200% 0}}
 
 /* layout */
-.app{display:flex}
 #app:not([hidden]){display:flex;min-height:100vh}
 .side{width:var(--side-w);min-width:72px;flex:none;position:sticky;top:0;height:100vh;background:var(--side-bg);border-right:1px solid var(--line);padding:16px 12px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:4px;z-index:40;transition:width .2s var(--ease);box-shadow:1px 0 0 rgba(15,23,42,.02)}
 .side.resizing{transition:none;user-select:none}
@@ -309,37 +308,32 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .grade-score small{font-size:11px;color:var(--mute);font-weight:600}
 .filechip{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .fico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--pri-l);color:var(--pri-d);flex:none}
-/* login: split institutional portal */
-.login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg)}
-.login-shell{width:100%;max-width:1020px;min-height:600px;display:grid;grid-template-columns:1.1fr 1fr;background:var(--surface);border-radius:22px;overflow:hidden;box-shadow:0 24px 64px rgba(15,23,42,.12),0 4px 16px rgba(15,23,42,.05);border:1px solid var(--line);animation:fi .3s var(--ease);position:relative}
-.login-aside{position:relative;padding:44px 40px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:28px;background:linear-gradient(155deg,#0f172a 0%,#1e3a8a 56%,#0f766e 100%);overflow:hidden}
-.login-aside::before{content:"";position:absolute;top:0;right:0;width:100%;height:4px;background:linear-gradient(90deg,#38bdf8,#14b8a6,#f59e0b);pointer-events:none}
-.login-aside>*{position:relative;z-index:1}
-.login-brand{display:flex;align-items:center;gap:14px}
-.login-logo{width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);box-shadow:none}
-.login-brand b{display:block;font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:19px;font-weight:700;letter-spacing:-.01em}
-.login-brand small{display:block;font-size:12px;color:rgba(255,255,255,.76)}
-.login-eyebrow{display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.35);color:#fde68a;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px}
-.login-pitch h2{font-size:24px;line-height:1.32;font-weight:700;margin-bottom:10px;color:#fff}
-.login-pitch p{font-size:14px;color:rgba(255,255,255,.8);line-height:1.6}
-.login-feats{list-style:none;padding:0;display:flex;flex-direction:column;gap:14px}
-.login-feats li{display:flex;align-items:flex-start;gap:12px}
-.lf-ic{width:34px;height:34px;border-radius:10px;background:rgba(20,184,166,.16);border:1px solid rgba(94,234,212,.25);display:grid;place-items:center;flex:none;color:#5eead4}
-.login-feats b{display:block;font-size:13.5px;font-weight:600;color:#fff}
-.login-feats span{display:block;font-size:12px;color:rgba(255,255,255,.72);margin-top:2px}
-.login-foot{display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:rgba(255,255,255,.72)}
-.login-foot span{display:inline-flex;align-items:center;gap:6px}
-.login-main{display:flex;align-items:center;justify-content:center;padding:44px 40px;background:var(--surface);position:relative}
+/* login: full-bleed photographic editorial portal */
+.login-wrap{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px clamp(20px,5vw,72px);overflow:hidden;background:linear-gradient(135deg,#2b2723 0%,#3d352e 100%)}
+.login-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+.login-scrim{position:absolute;inset:0;background:linear-gradient(95deg,rgba(15,23,42,.52) 0%,rgba(15,23,42,.24) 52%,rgba(15,23,42,.2) 100%);pointer-events:none}
+.login-stage{position:relative;z-index:1;width:100%;max-width:1160px;min-height:min(620px,calc(100vh - 64px));display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,410px);gap:clamp(28px,5vw,68px);align-items:center}
+.login-hero{display:flex;flex-direction:column;justify-content:space-between;min-height:460px;padding:10px 0;color:#fff;animation:fi .36s var(--ease) both}
+.login-brand{display:inline-flex;align-items:center;gap:10px}
+.login-mark{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.26);display:grid;place-items:center;color:#fff}
+.login-brand b{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-size:20px;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(15,23,42,.28)}
+.login-copy{margin:auto 0;max-width:480px;padding-bottom:64px}
+.login-copy h1{font-size:clamp(34px,4.2vw,52px);line-height:1.08;font-weight:800;letter-spacing:-.03em;color:#fff;text-shadow:0 2px 20px rgba(15,23,42,.3)}
+.login-copy p{margin-top:14px;font-size:16px;line-height:1.5;font-weight:500;color:rgba(255,255,255,.92);text-shadow:0 1px 12px rgba(15,23,42,.28)}
+.login-card{position:relative;width:100%;background:#fdfaf6;color:var(--ink);border-radius:24px;padding:42px 34px 36px;box-shadow:0 24px 64px rgba(15,23,42,.28),0 4px 16px rgba(15,23,42,.1);border:1px solid rgba(255,255,255,.65);animation:pgDeep .34s var(--ease) both}
+.login-card .inp{background:#fff;height:46px;border-radius:12px;border-color:#e5ded6}
+.login-card .inp:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,118,110,.16)}
 .login-theme{position:absolute;top:16px;right:16px}
-.login-card{width:100%;max-width:380px}
-.login-mhead{display:none;align-items:center;gap:12px;margin-bottom:22px}
-.login-head h1{font-size:24px;color:var(--ink)}
-.login-head p{margin:6px 0 20px;font-size:13.5px}
-.login-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);padding:4px;border-radius:11px;margin-bottom:20px;border:1px solid var(--line)}
-.ls-btn{padding:8px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink2);transition:all .16s var(--ease)}
-.ls-btn.on{background:var(--surface);color:var(--pri-d);box-shadow:0 1px 4px rgba(15,23,42,.08)}
-.login-help{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
-.login-help .btn.gh{padding:0 6px}
+.login-title{text-align:center;font-size:22px;line-height:30px;font-weight:700;letter-spacing:-.02em;margin-bottom:26px;color:var(--ink)}
+.login-aux{display:flex;justify-content:flex-end;margin-top:10px}
+.login-link{font-size:12.5px;font-weight:600;color:var(--ink2);padding:4px 2px;transition:color .15s var(--ease)}
+.login-link:hover{color:var(--teal)}
+.login-submit{background:linear-gradient(135deg,#0f766e 0%,#15803d 100%);height:46px;border-radius:12px;box-shadow:0 4px 14px rgba(15,118,110,.26)}
+.login-submit:not([disabled]):hover{background:linear-gradient(135deg,#115e59 0%,#166534 100%);box-shadow:0 6px 18px rgba(15,118,110,.34)}
+.login-or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--mute);font-size:12px}
+.login-or::before,.login-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.login-alt{height:44px;border-radius:12px;background:#fff;color:var(--ink2);border-color:#e5ded6}
+.login-alt:not([disabled]):hover{background:var(--teal-x);border-color:var(--teal);color:var(--teal)}
 .kode{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:.12em;font-weight:700;background:var(--pri-x);padding:12px 16px;border-radius:12px;text-align:center;user-select:all}
 
 /* mode SMP/SMA (standar): lebih dinamis; mode Mahasiswa/Umum (dewasa): ringkas */
@@ -366,13 +360,19 @@ body.sd .hero{background:linear-gradient(135deg,#c2410c 0%,#d97706 100%)} body.s
   .bnav a.on{color:var(--pri);background:var(--pri-x)}
   .toasts{top:68px}
   .toolbar{padding:12px}
-  .login-shell{grid-template-columns:1fr;min-height:auto;max-width:440px}
-  .login-aside{display:none}
-  .login-main{padding:30px 24px}
-  .login-mhead{display:flex}
+  .login-wrap{padding:24px 16px;align-items:flex-start}
+  .login-stage{grid-template-columns:1fr;min-height:auto;gap:24px;max-width:440px}
+  .login-hero{min-height:auto;gap:18px;padding:4px 4px 0}
+  .login-copy{padding-bottom:0}
+  .login-copy h1{font-size:30px}
+  .login-card{padding:32px 24px 28px}
 }
 @media (max-width:640px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)} .g4.m2,.lap-grid,.lap-grid[data-cols="4"]{grid-template-columns:repeat(2,minmax(0,1fr))} .toolbar>*{max-width:100%} .modal{max-height:96vh} .drawer{border-radius:18px 18px 0 0;max-width:none;height:auto;max-height:94vh;align-self:flex-end;width:100%} #overlay.drw{justify-content:center;align-items:flex-end} h1{font-size:21px} .hide-m{display:none!important} .tbl th,.tbl td{padding:10px 12px}}
 /* dark mode refinements */
+html[data-theme="dark"] .login-scrim{background:linear-gradient(95deg,rgba(9,14,26,.7) 0%,rgba(9,14,26,.46) 55%,rgba(9,14,26,.44) 100%)}
+html[data-theme="dark"] .login-card{background:rgba(17,26,46,.94);border-color:var(--line2)}
+html[data-theme="dark"] .login-card .inp{background:var(--bg);border-color:var(--line2)}
+html[data-theme="dark"] .login-alt{background:var(--surface-sub);border-color:var(--line2);color:var(--ink)}
 html[data-theme="dark"] .b-ok{background:var(--ok-s);color:#86efac}
 html[data-theme="dark"] .b-pri{background:var(--pri-l);color:#93c5fd}
 html[data-theme="dark"] .b-amb{background:var(--amb-l);color:#fde68a}

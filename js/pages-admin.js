@@ -1,4 +1,4 @@
-/** pages-admin.js — Pengguna (+impor CSV), Pengaturan, Notifikasi (tahap 2), Profil. */
+/** pages-admin.js: Pengguna (+impor CSV), Pengaturan, Jenjang, dan Profil. */
 
 /* =================== PENGGUNA =================== */
 Pages.pengguna = function () {
