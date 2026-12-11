@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="32" y1="16" x2="480" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1e4d"/>
+      <stop offset="52%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="148" cy="108" r="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#38bdf8" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sparkHalo" cx="256" cy="152" r="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.42"/>
+      <stop offset="48%" stop-color="#fbbf24" stop-opacity="0.14"/>
+      <stop offset="85%" stop-color="#fbbf24" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="backPages" x1="256" y1="286" x2="256" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.68"/>
+    </linearGradient>
+    <linearGradient id="pageLeft" x1="104" y1="214" x2="254" y2="378" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="pageRight" x1="408" y1="214" x2="258" y2="378" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="goldSpark" x1="256" y1="92" x2="256" y2="212" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="48%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="drop" x="56" y="64" width="400" height="384" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#06122e" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded squircle emblem -->
+  <rect id="bgBase" x="0" y="0" width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect id="bgGlow" x="0" y="0" width="512" height="512" rx="116" fill="url(#topGlow)"/>
+  <rect id="rim" x="5" y="5" width="502" height="502" rx="111" stroke="#ffffff" stroke-opacity="0.18" stroke-width="5"/>
+
+  <g id="emblem">
+    <!-- Soft seamless golden aura behind spark -->
+    <circle cx="256" cy="152" r="96" fill="url(#sparkHalo)"/>
+
+    <g filter="url(#drop)">
+      <!-- Subtle back page layer creating sculptural depth (cleanly nested below main pages) -->
+      <path d="M256 368 C222 341 178 331 128 340 L116 328 L123 362 C124.5 368.5 131 372 137.5 370.5 C180 361 221 372 256 398 C291 372 332 361 374.5 370.5 C381 372 387.5 368.5 389 362 L396 328 L384 340 C334 331 290 341 256 368 Z" fill="url(#backPages)"/>
+
+      <!-- Left sculpted open-book wing -->
+      <path d="M249 264 C214 230 164 214 108 220 C100 221 94.5 228.5 96.5 236.5 L117 334 C118.5 341 125.5 345.5 132.5 344 C178 334.5 218 345 249 372 C251.5 374.2 253 372.4 253 369.2 L253 271 C253 268.2 251.5 266.2 249 264 Z" fill="url(#pageLeft)"/>
+
+      <!-- Right sculpted open-book wing -->
+      <path d="M263 264 C298 230 348 214 404 220 C412 221 417.5 228.5 415.5 236.5 L395 334 C393.5 341 386.5 345.5 379.5 344 C334 334.5 294 345 263 372 C260.5 374.2 259 372.4 259 369.2 L259 271 C259 268.2 260.5 266.2 263 264 Z" fill="url(#pageRight)"/>
+
+      <!-- Ascending 4-point knowledge spark -->
+      <path d="M256 94 C261 128 278 145 312 152 C278 159 261 176 256 210 C251 176 234 159 200 152 C234 145 251 128 256 94 Z" fill="url(#goldSpark)"/>
+    </g>
+  </g>
+</svg>
